@@ -94,7 +94,8 @@ begin
   if not found then return jsonb_build_object('valid', false, 'message', 'Coupon code not found'); end if;
   v_problem := private.coupon_problem(c, greatest(coalesce(p_base_minor, 0), 0));
   if v_problem is not null then return jsonb_build_object('valid', false, 'message', v_problem); end if;
-  return jsonb_build_object('valid', true, 'message', 'Coupon applied', 'discount_minor', private.coupon_discount(c, greatest(p_base_minor, 0)), 'code', c.code);
+  return jsonb_build_object('valid', true, 'message', 'Coupon applied', 'discount_minor', private.coupon_discount(c, greatest(p_base_minor, 0)), 'code', c.code,
+    'kind', c.kind, 'value', c.value, 'min_subtotal_minor', c.min_subtotal_minor, 'max_discount_minor', c.max_discount_minor);
 end $$;
 revoke all on function public.save_coupon(uuid,uuid,text,text,text,bigint,bigint,bigint,date,date,integer,boolean), public.coupon_list(uuid), public.validate_coupon(uuid,text,bigint) from public, anon;
 grant execute on function public.save_coupon(uuid,uuid,text,text,text,bigint,bigint,bigint,date,date,integer,boolean), public.coupon_list(uuid), public.validate_coupon(uuid,text,bigint) to authenticated;

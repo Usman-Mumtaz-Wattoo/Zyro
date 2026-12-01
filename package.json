@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:foundation": "node --experimental-strip-types --test tests/unit/foundation.node.test.ts tests/unit/permissions-drift.node.test.ts tests/unit/report-csv.node.test.ts tests/unit/csv-parse.node.test.ts",
+    "test:foundation": "node --experimental-strip-types --test tests/unit/foundation.node.test.ts tests/unit/permissions-drift.node.test.ts tests/unit/report-csv.node.test.ts tests/unit/csv-parse.node.test.ts tests/unit/pos-pricing.node.test.ts",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:sql": "node scripts/sql-harness/console.test.mjs && node scripts/sql-harness/paid-catalog.test.mjs && node scripts/sql-harness/permissions.test.mjs && node scripts/sql-harness/team-access.test.mjs && node scripts/sql-harness/modules.test.mjs",

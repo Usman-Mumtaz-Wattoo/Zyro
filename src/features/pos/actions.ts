@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 import { parseMoney } from "@/lib/money/calculate";
 
-export type PosProduct = { id: string; name: string; sku: string; barcode: string | null; selling_price_minor: number; category_id: string | null; tax_classification: "goods" | "service" | "exempt" };
+export type PosProduct = { id: string; name: string; sku: string; barcode: string | null; selling_price_minor: number; category_id: string | null; tax_classification: "goods" | "service" | "exempt"; variant_label: string | null; stock: Record<string, number> };
 export type PosCustomer = { id: string; full_name: string; phone: string | null };
 
 export async function lookupPosCustomers(value: string): Promise<PosCustomer[]> {
@@ -28,7 +28,7 @@ export async function lookupPosProducts(value: string): Promise<PosProduct[]> {
   const parsed = z.string().trim().min(1).max(80).safeParse(value);
   if (!parsed.success) return [];
   const escaped = parsed.data.replace(/[\\%_]/g, "\\$&");
-  const base = () => client.from("products").select("id,name,sku,barcode,selling_price_minor,category_id,tax_classification")
+  const base = () => client.from("products").select("id,name,sku,barcode,selling_price_minor,category_id,tax_classification,variant_label")
     .eq("organization_id", organizationId).eq("active", true);
   const [sku, barcode, name] = await Promise.all([
     base().ilike("sku", escaped).limit(1),
@@ -37,7 +37,18 @@ export async function lookupPosProducts(value: string): Promise<PosProduct[]> {
   ]);
   if (sku.error || barcode.error || name.error) throw new Error("Unable to search the product catalog");
   const found = [...(sku.data ?? []), ...(barcode.data ?? []), ...(name.data ?? [])];
-  return found.filter((product, index) => found.findIndex(other => other.id === product.id) === index);
+  const unique = found.filter((product, index) => found.findIndex(other => other.id === product.id) === index);
+  return withStock(client, organizationId, unique);
+}
+
+/** Attach per-branch stock (branches this user can access) to products. Read-only, RLS-scoped. */
+export async function withStock<T extends { id: string }>(client: Awaited<ReturnType<typeof requireWorkspace>>["client"], organizationId: string, rows: T[]): Promise<(T & { stock: Record<string, number> })[]> {
+  if (!rows.length) return [];
+  const { data, error } = await client.from("inventory").select("product_id,branch_id,quantity").eq("organization_id", organizationId).in("product_id", rows.map(r => r.id));
+  if (error) throw new Error("Unable to read stock");
+  const byProduct = new Map<string, Record<string, number>>();
+  for (const row of data ?? []) byProduct.set(row.product_id, { ...(byProduct.get(row.product_id) ?? {}), [row.branch_id]: Number(row.quantity) });
+  return rows.map(r => ({ ...r, stock: byProduct.get(r.id) ?? {} }));
 }
 
 const checkout = z.object({
@@ -77,3 +88,75 @@ export async function completeSale(_state: CheckoutState, form: FormData): Promi
 }
 
 
+
+
+// ---- Split payments, item discounts, coupons, held carts, offline sync --------------------------------------------
+const money = z.string().regex(/^\d{1,12}$/);
+const tender = z.union([
+  z.object({ method: z.literal("cash"), amountMinor: money, receivedMinor: money }),
+  z.object({ method: z.literal("card"), amountMinor: money }),
+]);
+export const salePayload = z.object({
+  branchId: z.uuid(), idempotencyKey: z.uuid(), customerId: z.union([z.uuid(), z.literal("")]),
+  tenders: z.array(tender).min(1).max(2), discountMinor: money,
+  lines: z.array(z.object({ productId: z.uuid(), quantity: z.number().int().min(1).max(9999), discountMinor: money.optional() })).min(1).max(100),
+  couponCode: z.string().trim().max(30).optional(), exchangeRefundId: z.union([z.uuid(), z.literal("")]).optional(), heldCartId: z.union([z.uuid(), z.literal("")]).optional(),
+});
+export type SalePayload = z.infer<typeof salePayload>;
+export type SaleOutcome = { ok: true; saleId: string; invoiceNumber: string; totalMinor: string } | { ok: false; error: string; permanent: boolean };
+
+async function runSale(raw: unknown): Promise<SaleOutcome> {
+  const { client, organizationId } = await requireWorkspace("pos.sell");
+  const parsed = salePayload.safeParse(raw);
+  if (!parsed.success) return { ok: false, permanent: true, error: "Check the branch, items and payment amounts, then try again." };
+  const p = parsed.data;
+  const { data, error } = await client.rpc("complete_sale_split", {
+    p_organization_id: organizationId, p_branch_id: p.branchId, p_idempotency_key: p.idempotencyKey, p_customer_id: p.customerId || null,
+    p_payments: p.tenders, p_discount_minor: p.discountMinor, p_items: p.lines, p_coupon_code: p.couponCode || null,
+    p_exchange_refund_id: p.exchangeRefundId || null, p_held_cart_id: p.heldCartId || null,
+  });
+  if (error) {
+    if (error.code === "42501") return { ok: false, permanent: true, error: "You do not have permission to sell from this branch." };
+    if (error.code === "22023") return { ok: false, permanent: true, error: error.message.slice(0, 160) };
+    return { ok: false, permanent: false, error: "The sale was not completed. Please try again." };
+  }
+  const r = data as { sale_id: string; invoice_number: string; total_minor: number };
+  revalidatePath("/workspace"); revalidatePath("/workspace/pos");
+  return { ok: true, saleId: r.sale_id, invoiceNumber: String(r.invoice_number), totalMinor: String(r.total_minor) };
+}
+
+export async function completeSaleSplit(_state: CheckoutState, form: FormData): Promise<CheckoutState> {
+  let payload: unknown;
+  try { payload = JSON.parse(String(form.get("payload") ?? "")); } catch { return { error: "Your cart is invalid. Please review the items." }; }
+  const out = await runSale(payload);
+  if (!out.ok) return { error: out.error };
+  redirect("/workspace/sales/" + out.saleId + "?completed=1");
+}
+/** Replays a sale that was saved on this device while offline. Safe to repeat: the idempotency key makes the database return the same sale. */
+export async function syncOfflineSale(payload: unknown): Promise<SaleOutcome> { return runSale(payload); }
+
+export type CouponPreview = { valid: boolean; message: string; code?: string; kind?: "percent" | "fixed"; value?: number; minSubtotalMinor?: number; maxDiscountMinor?: number | null };
+export async function previewCoupon(code: string, baseMinor: string): Promise<CouponPreview> {
+  const { client, organizationId } = await requireWorkspace("pos.sell");
+  if (!/^\d{1,12}$/.test(baseMinor) || !z.string().trim().min(1).max(30).safeParse(code).success) return { valid: false, message: "Enter a coupon code" };
+  const { data, error } = await client.rpc("validate_coupon", { p_organization_id: organizationId, p_code: code, p_base_minor: baseMinor });
+  if (error) return { valid: false, message: "Coupon could not be checked" };
+  const d = data as { valid: boolean; message: string; code?: string; kind?: "percent" | "fixed"; value?: number | string; min_subtotal_minor?: number | string; max_discount_minor?: number | string | null };
+  return { valid: d.valid, message: d.message, code: d.code, kind: d.kind, value: d.value === undefined ? undefined : Number(d.value),
+    minSubtotalMinor: d.min_subtotal_minor === undefined ? undefined : Number(d.min_subtotal_minor), maxDiscountMinor: d.max_discount_minor == null ? null : Number(d.max_discount_minor) };
+}
+
+export type HeldCart = { id: string; label: string | null; created_at: string; payload: { lines: { productId: string; quantity: number; discount?: string }[]; discount?: string; customerId?: string }; branch_id: string };
+export async function holdCart(branchId: string, label: string, payload: HeldCart["payload"]): Promise<{ id?: string; error?: string }> {
+  const { client, organizationId } = await requireWorkspace("pos.sell");
+  if (!z.uuid().safeParse(branchId).success) return { error: "Choose a branch first." };
+  const { data, error } = await client.rpc("hold_cart", { p_organization_id: organizationId, p_branch_id: branchId, p_label: label.slice(0, 60), p_payload: payload });
+  if (error) return { error: error.code === "22023" ? error.message.slice(0, 120) : "The cart could not be held." };
+  return { id: data as string };
+}
+export async function discardHeldCart(id: string): Promise<{ ok: boolean }> {
+  const { client, organizationId } = await requireWorkspace("pos.sell");
+  if (!z.uuid().safeParse(id).success) return { ok: false };
+  const { error } = await client.rpc("discard_held_cart", { p_organization_id: organizationId, p_id: id });
+  return { ok: !error };
+}

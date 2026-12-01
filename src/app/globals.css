@@ -695,3 +695,12 @@ td a:hover { text-decoration: underline; }
 .cart-tools .button { min-height: 28px; padding: 4px 10px; font-size: 11px; }
 .held-list { display: grid; gap: 6px; margin: 0 0 10px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-subtle); }
 .held-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+
+/* POS stock badge, variants, split/discount inputs */
+.product-tile .stock-badge{font-size:11px;font-weight:600;color:var(--accent);margin-top:2px}
+.product-tile .stock-badge.low{color:#b7791f}
+.product-tile .stock-badge.out{color:var(--danger,#c0392b)}
+.product-tile:disabled{opacity:.55;cursor:not-allowed}
+.tile-variant{font-style:normal;font-size:11px;opacity:.75}
+.line-discount{width:110px;margin-top:4px;font-size:12px;min-height:28px}
+.inline-field{display:flex;gap:6px}.inline-field input{flex:1}
