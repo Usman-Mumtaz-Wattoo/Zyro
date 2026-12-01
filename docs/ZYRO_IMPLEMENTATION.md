@@ -31,6 +31,8 @@ Date: 2026-12-02. Nothing in the app or database was changed to produce this doc
 
 **Apply order note:** the app code calls `my_access`, `team_members` and `list_roles`. Apply the three migrations BEFORE deploying this code.
 
+- **Inventory Control (module 9)** — migration `20261202100400_inventory_control.sql` (not applied): `stock_counts`/`stock_count_lines`, RPCs `inventory_overview`, `start/save/apply/cancel_stock_count`, `stock_count_detail`. Counts apply variance relative to the start snapshot through `adjust_stock` (idempotent, audited). Products never stocked at a branch show as 0 / out of stock. UI: `/workspace/inventory`, `/workspace/inventory/counts/[id]`. Tests: `modules.test.mjs` (42 checks).
+
 ## 1. What the audit found
 
 ### Stack and conventions

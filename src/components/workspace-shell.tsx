@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
+  Boxes,
   ChevronDown,
   LayoutDashboard,
   LogOut,
@@ -57,6 +58,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
   { label: "Inventory & Supply", items: [
     { label: "Product Catalog", href: "/workspace/catalog", icon: Package, permission: ["catalog.write", "pos.sell", "sales.read"] },
     { label: "Categories", href: "/workspace/catalog/categories", icon: Tags, permission: "catalog.write" },
+    { label: "Inventory Control", href: "/workspace/inventory", icon: Boxes, permission: ["inventory.write", "reports.read"] },
     { label: "Purchasing", href: "/workspace/purchasing", icon: Truck, permission: "inventory.write" },
     { label: "Stock Transfers", href: "/workspace/transfers", icon: ArrowLeftRight, permission: "inventory.write" },
   ] },
@@ -83,6 +85,7 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/settings", "Business Settings"],
   ["/workspace/settings/tax-configuration", "Tax Configuration"],
   ["/workspace/staff", "Team Access"],
+  ["/workspace/inventory", "Inventory Control"],
   ["/workspace/audit", "Activity & Audit Logs"],
   ["/workspace", "Dashboard"],
 ];

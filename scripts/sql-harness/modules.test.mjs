@@ -54,5 +54,54 @@ check(scoped.length === 1 && scoped[0].action === "inventory.adjusted", "branch-
 check((await one("select public.audit_events($1,'role.') as e", [orgA])).e.length >= 1, "organization-wide events remain visible to the auditor");
 await denied("update public.audit_logs set action='x.y'", [], "auditor cannot alter audit", "42501");
 
+
+// ---- Inventory control --------------------------------------------------------
+await as(p.owner);
+const product = async (sku, qty, cost = 5000) => (await one("select public.create_product_with_stock($1,$2,$3,null,null,'goods',10000,$4,$5,$6,'Opening stock') as id", [orgA, "Item " + sku, sku, cost, branchA, qty])).id;
+const prodA = await product("SKU-A", 10), prodB = await product("SKU-B", 0), prodC = await product("SKU-C", 3);
+const overview = async (user, ...args) => { await as(user); return (await one("select public.inventory_overview($1,$2,$3,$4) as o", [orgA, args[0] === undefined ? branchA : args[0], args[1] ?? null, args[2] ?? null])).o; };
+let ov = await overview(p.owner);
+check(ov.summary.lines === 3 && ov.summary.units === 13 && ov.summary.out === 1 && ov.summary.low === 1, "overview summary: lines, units, low and out of stock");
+check(ov.summary.valuation_minor === 13 * 5000 && ov.rows[0].status !== "ok", "owner sees valuation; attention items sorted first");
+check((await overview(p.owner, branchA, "sku-a")).rows.length === 1, "search is case-insensitive");
+check((await overview(p.owner, branchA, null, "out")).rows.length === 1 && (await overview(p.owner, branchA, "%")).rows.length === 0, "status filter and literal wildcard search");
+ov = await overview(p.cashier).catch(e => e);
+check(ov.code === "42501", "cashier cannot view inventory overview");
+await as(null);
+await db.query("insert into public.branch_memberships(organization_id,branch_id,user_id) values ($1,$2,$3)", [orgA, branchA, p.acct]);
+ov = await overview(p.acct);
+check(ov.costs_visible === true && ov.summary.valuation_minor === 65000, "accountant (reports.read + profits.view) sees valuation");
+await as(p.ownerB);
+await denied("select public.inventory_overview($1)", [orgA], "other business cannot read inventory", "42501");
+await denied("select public.start_stock_count($1,$2,'Hijack')", [orgA, branchA], "other business cannot start a count", "42501");
+
+await as(p.owner);
+const count = (await one("select public.start_stock_count($1,$2,'Monthly count') as id", [orgA, branchA])).id;
+await denied("select public.start_stock_count($1,$2,'Second count')", [orgA, branchA], "only one open count per branch", "22023");
+let detail = (await one("select public.stock_count_detail($1,$2) as d", [orgA, count])).d;
+check(detail.total_lines === 3 && detail.counted_lines === 0 && detail.lines.every(l => l.counted_qty === null), "count snapshots every stocked product");
+await denied("select public.apply_stock_count($1,$2)", [orgA, count], "cannot apply an empty count", "22023");
+await denied("select public.save_stock_count_lines($1,$2,'[{\"product_id\":\"" + prodA + "\",\"counted_qty\":-1}]'::jsonb)", [orgA, count], "negative quantity rejected", "22023");
+await db.query("select public.save_stock_count_lines($1,$2,$3::jsonb)", [orgA, count, JSON.stringify([{ product_id: prodA, counted_qty: 8 }, { product_id: prodB, counted_qty: 0 }, { product_id: prodC, counted_qty: 5 }])]);
+// a sale-like movement happens while counting: variance must be relative to the snapshot
+await db.query("select public.adjust_stock($1,$2,$3,-1,'Sold during count',gen_random_uuid())", [orgA, branchA, prodA]);
+await as(p.cashier);
+await denied("select public.apply_stock_count($1,$2)", [orgA, count], "cashier cannot apply a count", "42501");
+await denied("select public.save_stock_count_lines($1,$2,'[]'::jsonb)", [orgA, count], "cashier cannot edit a count", "42501");
+await as(p.owner);
+const applied = (await one("select public.apply_stock_count($1,$2) as r", [orgA, count])).r;
+check(applied.counted_lines === 3 && applied.adjusted_lines === 2 && applied.net_units === 0, "apply adjusts only lines with variance (-2 and +2)");
+const stock = async (id) => Number((await q("select quantity from public.inventory where branch_id=$1 and product_id=$2", [branchA, id]))[0]?.quantity ?? 0);
+check(await stock(prodA) === 7 && await stock(prodC) === 5 && await stock(prodB) === 0, "stock = snapshot variance applied on top of later movements");
+check((await q("select 1 from public.inventory_movements where reason like 'Stock count:%'")).length === 2, "adjustments recorded in the movement ledger with a reason");
+await denied("select public.apply_stock_count($1,$2)", [orgA, count], "a count cannot be applied twice", "22023");
+check((await one("select status from public.stock_counts where id=$1", [count])).status === "applied", "count closed after apply");
+const again = (await one("select public.start_stock_count($1,$2,'Next count') as id", [orgA, branchA])).id;
+await db.query("select public.cancel_stock_count($1,$2)", [orgA, again]);
+await denied("select public.save_stock_count_lines($1,$2,'[]'::jsonb)", [orgA, again], "cancelled count is read-only", "22023");
+check((await q("select action from public.audit_logs where starts_with(action,'inventory.count_') order by created_at, id")).map(r => r.action).join() === "inventory.count_started,inventory.count_applied,inventory.count_started,inventory.count_cancelled", "count lifecycle audited");
+await as(p.ownerB);
+check((await q("select * from public.stock_counts")).length === 0 && (await q("select * from public.stock_count_lines")).length === 0, "RLS hides counts from other businesses");
+
 console.log(`modules: ${passed} checks passed`);
 await db.close();
