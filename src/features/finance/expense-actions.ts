@@ -2,17 +2,12 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { parseRupeesToMinor as toMinor } from "@/lib/money/parse";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 
 const SAFE_CODES = new Set(["22023", "42501"]);
 const go = (key: "error" | "ok", text: string): never => redirect(`/workspace/finance?${key}=${encodeURIComponent(text)}`);
 const optional = (max: number) => z.string().trim().max(max).transform(v => v || null);
-
-// Amount is typed in rupees; convert with string math so no float rounding can alter money.
-function toMinor(raw: string): bigint | null {
-  const m = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(raw.trim().replace(/,/g, ""));
-  return m ? BigInt(m[1]) * 100n + BigInt((m[2] ?? "").padEnd(2, "0") || "0") : null;
-}
 
 export async function recordExpense(form: FormData) {
   const { client, organizationId } = await requireWorkspace("finance.write");
