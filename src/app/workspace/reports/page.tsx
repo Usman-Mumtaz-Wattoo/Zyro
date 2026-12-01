@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { BarChart3 } from "lucide-react";
+import { requireWorkspace } from "@/lib/permissions/workspace";
+import { accessibleBranches } from "@/lib/branch";
+import { parseSaleDateRange } from "@/features/sales/date-filters";
+import { PageHeader } from "@/components/ui/page";
+import { GROUPS, cell, columnsFor, isGroup, type ReportRow } from "@/features/reports/model";
+
+const isoDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+
+export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ group?: string; branch?: string; from?: string; to?: string }> }) {
+  const { client, organizationId } = await requireWorkspace("reports.read");
+  const f = await searchParams;
+  const group = isGroup(f.group) ? f.group : "day";
+  const branches = await accessibleBranches(client, organizationId);
+  const branch = branches.some(b => b.id === f.branch) ? f.branch! : "";
+  const today = new Date(), monthAgo = new Date();
+  monthAgo.setDate(monthAgo.getDate() - 29);
+  const parsed = parseSaleDateRange(f.from || isoDay(monthAgo), f.to || isoDay(today));
+  const ok = !parsed.invalidDate && !parsed.invalidOrder && parsed.from && parsed.to;
+  let rows: ReportRow[] = [], failure: string | null = null;
+  if (ok) {
+    const { data, error } = await client.rpc("report_sales", { p_organization_id: organizationId, p_branch_id: branch || null, p_from: parsed.from, p_to: parsed.to, p_group: group });
+    if (error) failure = error.code === "22023" ? error.message : "Unable to load the report.";
+    else rows = (data ?? []) as ReportRow[];
+  }
+  const columns = columnsFor(group);
+  const qs = (g: string) => new URLSearchParams({ group: g, branch, from: parsed.from ?? "", to: parsed.to ?? "" }).toString();
+  return <main className="workspace workspace-panel">
+    <Link className="eyebrow" href="/workspace">← WORKSPACE</Link>
+    <PageHeader icon={BarChart3} title="Reports" description="Completed sales for the period. Download as CSV to open in Excel or Google Sheets, or print this page to save a PDF."
+      actions={ok ? <Link className="button secondary" href={`/workspace/reports/export?${qs(group)}`}>Download CSV</Link> : undefined} />
+    <nav className="header-actions" aria-label="Report type">{GROUPS.map(([k, l]) => <Link key={k} className={k === group ? "button" : "button secondary"} href={`?${qs(k)}`}>{l}</Link>)}</nav>
+    <form className="search-bar"><input type="hidden" name="group" value={group} />
+      <label>Branch<select name="branch" defaultValue={branch}><option value="">All my branches</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+      <label>From<input type="date" name="from" defaultValue={parsed.from} /></label><label>To<input type="date" name="to" defaultValue={parsed.to} /></label>
+      <button className="button">Run report</button></form>
+    {parsed.invalidDate && <p role="alert" className="error">Enter valid calendar dates.</p>}
+    {parsed.invalidOrder && <p role="alert" className="error">The start date must be on or before the end date.</p>}
+    {failure && <p role="alert" className="error">{failure}</p>}
+    {ok && !failure && <div className="table-wrap"><table><thead><tr>{columns.map(([, h]) => <th key={h}>{h}</th>)}</tr></thead><tbody>
+      {rows.map((r, i) => <tr key={i}>{columns.map(([k]) => <td key={k}>{cell(r, k) || "-"}</td>)}</tr>)}
+    </tbody></table>{!rows.length && <p className="empty-state">No completed sales in this period.</p>}</div>}
+  </main>;
+}

@@ -1,0 +1,22 @@
+import { formatMoney } from "@/lib/money/calculate";
+export { csvCell, csvEscape } from "./csv";
+
+export const GROUPS = [["day", "By day"], ["product", "By product"], ["payment", "By payment method"], ["cashier", "By cashier"]] as const;
+export type Group = typeof GROUPS[number][0];
+export const isGroup = (v: unknown): v is Group => GROUPS.some(([k]) => k === v);
+import type { ReportRow } from "./csv";
+export type { ReportRow };
+
+import { MONEY_KEYS } from "./csv";
+const COLUMNS: Record<Group, [string, string][]> = {
+  day: [["label", "Date"], ["orders", "Orders"], ["subtotal_minor", "Subtotal"], ["discount_minor", "Discounts"], ["tax_minor", "Tax"], ["total_minor", "Sales total"], ["refunds_minor", "Refunds"]],
+  product: [["label", "Product"], ["sku", "SKU"], ["orders", "Orders"], ["units", "Units"], ["total_minor", "Sales total"]],
+  payment: [["label", "Payment method"], ["orders", "Orders"], ["tax_minor", "Tax"], ["total_minor", "Sales total"]],
+  cashier: [["label", "Cashier"], ["orders", "Orders"], ["tax_minor", "Tax"], ["total_minor", "Sales total"]],
+};
+export const columnsFor = (g: Group) => COLUMNS[g];
+export function cell(row: ReportRow, key: string): string {
+  const v = row[key];
+  if (v === null || v === undefined) return "";
+  return MONEY_KEYS.has(key) ? formatMoney(BigInt(v)) : String(v);
+}

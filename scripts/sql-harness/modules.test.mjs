@@ -212,5 +212,25 @@ await as(p.acct);
 check((await one("select public.register_overview($1,null,'closed') as o", [orgA])).o.length >= 0, "reports.read can use the overview");
 await as(p.owner);
 check((await q("select action from public.audit_logs where starts_with(action,'register.') order by created_at,id")).map(r => r.action).join() === "register.opened,register.cash_in,register.cash_out,register.closed", "register lifecycle audited");
+
+// ---- Reports ---------------------------------------------------------------------
+await as(p.owner);
+const rep = async (group, branch = null) => (await one("select public.report_sales($1,$2,$3::date - 1,$3::date,$4) as r", [orgA, branch, today, group])).r;
+const byDay = await rep("day");
+const todayRow = byDay.find(r => r.label === today);
+check(todayRow && Number(todayRow.orders) === 4 && Number(todayRow.total_minor) === 250000 + 999999 + 50000 + 77700, "day report totals today's completed sales");
+check(byDay.length === 2 && Number(byDay.find(r => r.label !== today).orders) === 0, "days without sales appear as zero rows");
+const byPay = await rep("payment");
+check(byPay.length === 2 && Number(byPay.find(r => r.label === "cash").total_minor) === 250000 + 50000 + 77700, "payment report splits cash and card");
+check((await rep("cashier")).length === 2, "cashier report lists each seller");
+check(Array.isArray(await rep("product")), "product report runs");
+await denied("select public.report_sales($1,null,$2::date,$2::date,'bogus')", [orgA, today], "unknown grouping rejected", "22023");
+await denied("select public.report_sales($1,null,$2::date - 400,$2::date,'day')", [orgA, today], "range over a year rejected", "22023");
+await denied("select public.report_sales($1,null,$2::date,$2::date - 1,'day')", [orgA, today], "reversed range rejected", "22023");
+await as(p.inv);
+await denied("select public.report_sales($1,null,$2::date,$2::date,'day')", [orgA, today], "role without reports.read denied", "42501");
+await as(p.ownerB);
+await denied("select public.report_sales($1,null,$2::date,$2::date,'day')", [orgA, today], "other business denied", "42501");
+await denied("select public.report_sales($1,$2,$3::date,$3::date,'day')", [orgB, branchA, today], "foreign branch rejected in own org", "42501");
 await db.close();
 console.log(`modules: ${passed} checks passed`);
