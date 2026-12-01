@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { completeSale, lookupPosCustomers, lookupPosProducts, type CheckoutState, type PosCustomer, type PosProduct } from "./actions";
 import { calculateInvoice, formatMoney, parseMoney } from "@/lib/money/calculate";
 
@@ -8,7 +8,12 @@ type Branch = { id: string; name: string };
 type Customer = PosCustomer;
 type CartLine = { productId: string; quantity: number };
 type TaxSnapshot = { cash_basis_points: number; card_basis_points: number; invoice_charge_minor: number; fbr_enabled: boolean; pra_enabled: boolean; pra_basis_points: number };
-type CheckoutProps = { products: Product[]; branches: Branch[]; customers: Customer[]; tax: TaxSnapshot };
+type Category = { id: string; name: string };
+type CheckoutProps = { products: Product[]; branches: Branch[]; customers: Customer[]; tax: TaxSnapshot; categories?: Category[] };
+type HeldCart = { id: string; at: string; branchId: string; lines: CartLine[]; discount: string; customerId: string };
+const HELD_KEY = "zyro-held-carts-v1";
+function readHeld(): HeldCart[] { try { const v = JSON.parse(localStorage.getItem(HELD_KEY) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
+function writeHeld(list: HeldCart[]) { try { localStorage.setItem(HELD_KEY, JSON.stringify(list.slice(0, 20))); } catch { /* storage unavailable */ } }
 
 function enteredMoney(value: string, optional = false): bigint | null {
   if (optional && value === "") return 0n;
@@ -24,7 +29,7 @@ export function Checkout(props: CheckoutProps) {
   return <CheckoutSession key={session} {...props} onNext={() => setSession(current => current + 1)} />;
 }
 
-function CheckoutSession({ products, branches, customers, tax, onNext }: CheckoutProps & { onNext: () => void }) {
+function CheckoutSession({ products, branches, customers, tax, categories = [], onNext }: CheckoutProps & { onNext: () => void }) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(completeSale, {});
   const [cart, setCart] = useState<CartLine[]>([]);
   const [query, setQuery] = useState("");
@@ -41,6 +46,19 @@ function CheckoutSession({ products, branches, customers, tax, onNext }: Checkou
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [customerId, setCustomerId] = useState("");
   const [key] = useState(() => crypto.randomUUID());
+  const [category, setCategory] = useState("");
+  const [heldList, setHeldList] = useState<HeldCart[] | null>(null);
+  const [heldNote, setHeldNote] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "F2") { event.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
+      if (event.key === "F9") { event.preventDefault(); const button = formRef.current?.querySelector("button"); if (button && !button.disabled) formRef.current?.requestSubmit(); }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const discountMinor = enteredMoney(discount, true);
   const catalog = useMemo(() => {
     const unique = new Map<string, Product>();
@@ -57,8 +75,8 @@ function CheckoutSession({ products, branches, customers, tax, onNext }: Checkou
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return catalog.filter(product => !q || product.name.toLowerCase().includes(q) || product.sku.toLowerCase() === q || product.barcode?.toLowerCase() === q || product.category_id === q).slice(0, 100);
-  }, [catalog, query]);
+    return catalog.filter(product => (!category || product.category_id === category) && (!q || product.name.toLowerCase().includes(q) || product.sku.toLowerCase() === q || product.barcode?.toLowerCase() === q || product.category_id === q)).slice(0, 100);
+  }, [catalog, query, category]);
   const invoice = useMemo(() => {
     if (!cart.length || discountMinor === null) return null;
     try {
@@ -83,6 +101,18 @@ function CheckoutSession({ products, branches, customers, tax, onNext }: Checkou
     setCart(current => quantity < 1 ? current.filter(line => line.productId !== productId)
       : current.map(line => line.productId === productId ? { ...line, quantity: Math.min(quantity, 9999) } : line));
   }
+  function holdCart() {
+    if (!cart.length) return;
+    writeHeld([{ id: crypto.randomUUID(), at: new Date().toISOString(), branchId, lines: cart, discount, customerId }, ...readHeld()]);
+    setCart([]); setDiscount(""); setCustomerId(""); setHeldList(null); setHeldNote("Cart held. Open Held carts to resume it.");
+  }
+  function resumeCart(held: HeldCart) {
+    const known = held.lines.filter(line => catalog.some(item => item.id === line.productId));
+    setCart(known); setDiscount(held.discount); setCustomerId(held.customerId);
+    writeHeld(readHeld().filter(h => h.id !== held.id)); setHeldList(null);
+    setHeldNote(known.length < held.lines.length ? "Some products are no longer available and were skipped." : "Held cart resumed.");
+  }
+  function discardHeld(id: string) { const rest = readHeld().filter(h => h.id !== id); writeHeld(rest); setHeldList(rest.filter(h => h.branchId === branchId)); }
   async function searchAll(autoAddExact: boolean) {
     const term = query.trim();
     if (!term || searching) return;
@@ -127,7 +157,8 @@ function CheckoutSession({ products, branches, customers, tax, onNext }: Checkou
   return <div className="pos-layout">
     <section className="setup-card pos-products">
       <div className="pos-title"><div><span className="eyebrow">POINT OF SALE</span><h1>New sale</h1></div><label className="branch-select">Branch<select value={branchId} onChange={event => setBranchId(event.target.value)} required>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label></div>
-      <label className="search-field">Find a product<input autoFocus maxLength={80} value={query} onChange={event => { setQuery(event.target.value); setSearchStatus(""); }} onKeyDown={event => {
+      <label className="search-field">Find a product<input ref={searchRef} autoFocus maxLength={80} value={query} onChange={event => { setQuery(event.target.value); setSearchStatus(""); }} onKeyDown={event => {
+        if (event.key === "Escape") { setQuery(""); return; }
         if (event.key !== "Enter") return;
         event.preventDefault();
         const code = query.trim().toLowerCase();
@@ -137,11 +168,29 @@ function CheckoutSession({ products, branches, customers, tax, onNext }: Checkou
       }} placeholder="Search name, SKU, or scan a barcode." aria-label="Search products" /></label>
       <button className="button secondary" type="button" onClick={() => void searchAll(false)} disabled={searching || !query.trim()}>{searching ? "Searching..." : "Search entire catalog"}</button>
       {searchStatus && <p className="small-note" role="status">{searchStatus}</p>}
+      {categories.length > 0 && <div className="category-chips" role="group" aria-label="Filter by category">
+        <button type="button" aria-pressed={!category} onClick={() => setCategory("")}>All</button>
+        {categories.map(c => <button type="button" key={c.id} aria-pressed={category === c.id} onClick={() => setCategory(category === c.id ? "" : c.id)}>{c.name}</button>)}
+      </div>}
+      <p className="small-note">Shortcuts: F2 search · Enter add scanned item · Esc clear · F9 charge</p>
       <div className="product-grid">{visible.map(product => <button type="button" className="product-tile" key={product.id} onClick={() => add(product.id)}><strong>{product.name}</strong><span>{product.sku}</span><b>{formatMoney(BigInt(product.selling_price_minor))}</b></button>)}</div>
       {!visible.length && <p className="empty-state">No products found in this catalog.</p>}
     </section>
     <section className="setup-card cart-panel">
       <span className="eyebrow">CURRENT ORDER</span><h2>Cart <span className="muted">({cart.reduce((count, line) => count + line.quantity, 0)})</span></h2>
+      <div className="cart-tools">
+        <button type="button" className="button secondary" disabled={!cart.length} onClick={holdCart}>Hold cart</button>
+        <button type="button" className="button secondary" onClick={() => { setHeldList(readHeld().filter(h => h.branchId === branchId)); setHeldNote(""); }}>Held carts</button>
+        <button type="button" className="button secondary" disabled={!cart.length} onClick={() => { setCart([]); setDiscount(""); }}>Clear</button>
+      </div>
+      {heldNote && <p className="small-note" role="status">{heldNote}</p>}
+      {heldList && <div className="held-list" role="region" aria-label="Held carts">
+        {heldList.length === 0 ? <p className="small-note">No held carts on this device for this branch.</p> : heldList.map(h => <div key={h.id} className="held-row">
+          <span>{h.lines.reduce((n, l) => n + l.quantity, 0)} items · {new Date(h.at).toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" })}</span>
+          <button type="button" className="button secondary" onClick={() => resumeCart(h)}>Resume</button>
+          <button type="button" className="remove-line" aria-label="Discard held cart" onClick={() => discardHeld(h.id)}>×</button></div>)}
+        <p className="small-note">Held carts are saved in this browser only, not shared with other devices.</p>
+      </div>}
       <div className="cart-items">{cart.map(line => { const product = catalog.find(item => item.id === line.productId)!; return <div className="cart-line" key={product.id}>
         <div className="cart-description"><strong>{product.name}</strong><span>{formatMoney(BigInt(product.selling_price_minor))} each</span></div>
         <input aria-label={`Quantity of ${product.name}`} type="number" min={1} max={9999} value={line.quantity} onChange={event => update(product.id, Number(event.target.value))} />
@@ -167,7 +216,7 @@ function CheckoutSession({ products, branches, customers, tax, onNext }: Checkou
         {method === "cash" && <div><span>Change due</span><strong>{formatMoney(change)}</strong></div>}
       </>}</div>
       {state.error && <p role="alert" className="error">{state.error}</p>}
-      <form action={action} className="checkout-submit">
+      <form ref={formRef} action={action} className="checkout-submit">
         <input type="hidden" name="branchId" value={branchId} /><input type="hidden" name="idempotencyKey" value={key} />
         <input type="hidden" name="customerId" value={customerId} /><input type="hidden" name="paymentMethod" value={method} />
         <input type="hidden" name="received" value={method === "cash" ? received : "0"} /><input type="hidden" name="discountMinor" value={discountMinor?.toString() ?? ""} />
