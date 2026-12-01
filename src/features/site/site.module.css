@@ -187,6 +187,29 @@
 }
 @media (prefers-reduced-motion: reduce) { .card, .channel, .btn, .contactItem { transition: none; } }
 .contactItem strong svg { display: inline; vertical-align: -1px; margin-left: 3px; }
+
+/* The shared footer changes color only when it follows the landing journey. */
+:global(html.light #top > main[data-journey] + footer).footer { color: #344e70; background: #eaf3ff; border-color: #c8dcf4; }
+:global(html.light #top > main[data-journey] + footer) .footerGlow { background: radial-gradient(ellipse 60% 70% at 85% 0%, #85b7fa55, transparent 70%); }
+:global(html.light #top > main[data-journey] + footer) .footerGlow::after { background-image: linear-gradient(#85b7fa26 1px, transparent 1px), linear-gradient(90deg, #85b7fa26 1px, transparent 1px); }
+:global(html.light #top > main[data-journey] + footer) .footerBrand img { content: url('/brand/zyro-light.svg'); }
+:global(html.light #top > main[data-journey] + footer) .footerBrand p { color: #405a78; }
+:global(html.light #top > main[data-journey] + footer) .fPrimary { background: #5595e8; color: #102b50 !important; }
+:global(html.light #top > main[data-journey] + footer) .fSecondary { color: #183a62; border-color: #aac9ed; background: #fff; }
+:global(html.light #top > main[data-journey] + footer) .footerLinks h3 { color: #245b9e; }
+:global(html.light #top > main[data-journey] + footer) .footerLinks a { color: #344e70; }
+:global(html.light #top > main[data-journey] + footer) .footerLinks a:hover { color: #173964; text-decoration-color: #5595e8; }
+:global(html.light #top > main[data-journey] + footer) :is(.contactStrip, .footerBottom) { border-color: #c8dcf4; }
+:global(html.light #top > main[data-journey] + footer) .contactItem { border-color: #c8dcf4; background: #fff; }
+:global(html.light #top > main[data-journey] + footer) .contactItem:hover { border-color: #5595e8; background: #f6faff; }
+:global(html.light #top > main[data-journey] + footer) .contactItem > svg { color: #285f9f; background: #85b7fa38; }
+:global(html.light #top > main[data-journey] + footer) .contactItem small { color: #526b88; }
+:global(html.light #top > main[data-journey] + footer) .contactItem strong { color: #142b4c; }
+:global(html.light #top > main[data-journey] + footer) .footerBottom { color: #526b88; }
+:global(html.light #top > main[data-journey] + footer) .footerNote svg { color: #285f9f; }
+:global(html.light #top > main[data-journey] + footer) .bottomLinks a:hover { color: #173964; }
+:global(html.light #top > main[data-journey] + footer) .toTop { color: #344e70; border-color: #aac9ed; }
+:global(html.light #top > main[data-journey] + footer) .toTop:hover { color: #173964; border-color: #5595e8; }
 .sectionHead .kicker { display: inline-flex; align-items: center; gap: 7px; }
 .nav a { white-space: nowrap; }
 @media (max-width: 420px) { .header { padding-inline: 16px; gap: 8px; } .nav { gap: 10px; } .navCta { padding: 7px 12px; } }

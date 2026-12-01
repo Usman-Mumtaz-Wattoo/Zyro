@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 import { Checkout } from "@/features/pos/checkout";
-import { hasPermission } from "@/lib/permissions";
 
 export default async function PosPage() {
-  const { client, organizationId, role } = await requireWorkspace();
-  if (!hasPermission(role, "pos.sell")) return <main className="workspace"><section className="setup-card"><h1>POS access needed</h1><p>Your role does not allow checkout.</p></section></main>;
+  const { client, organizationId, can } = await requireWorkspace();
+  if (!can("pos.sell")) return <main className="workspace"><section className="setup-card"><h1>POS access needed</h1><p>Your role does not allow checkout.</p></section></main>;
   const [branchesResult, productsResult, customersResult, taxResult] = await Promise.all([
     client.from("branches").select("id,name").eq("organization_id", organizationId).eq("active", true).order("name"),
     client.from("products").select("id,name,sku,barcode,selling_price_minor,category_id,tax_classification").eq("organization_id", organizationId).eq("active", true).order("name").limit(500),

@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/features/auth/require-user";
-import { hasPermission, type Permission } from "./index";
+import { can as canWith, type Permission } from "./index";
 
 export async function requireWorkspace(permission?: Permission) {
   const { client, user } = await requireUser();
@@ -13,6 +13,17 @@ export async function requireWorkspace(permission?: Permission) {
   if (error) throw new Error("Unable to verify business access");
   if (!data?.length) redirect("/onboarding");
   const membership = data[0];
-  if (permission && !hasPermission(membership.role, permission)) redirect("/workspace?access=denied");
-  return { client, user, organizationId: membership.organization_id as string, role: membership.role as string };
+  // Effective permissions (built-in role, template or custom role) are resolved by the database.
+  const access = await client.rpc("my_access", { p_organization_id: membership.organization_id });
+  if (access.error || !access.data) throw new Error("Unable to verify business access");
+  const permissions: ReadonlySet<string> = new Set<string>(Array.isArray(access.data.permissions) ? access.data.permissions : []);
+  if (permission && !permissions.has(permission)) redirect("/workspace?access=denied");
+  return {
+    client, user,
+    organizationId: membership.organization_id as string,
+    role: membership.role as string,
+    roleLabel: String(access.data.role_label ?? membership.role),
+    permissions,
+    can: (required: Permission | readonly Permission[]) => canWith(permissions, required),
+  };
 }

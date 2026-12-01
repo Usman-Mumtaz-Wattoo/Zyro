@@ -6,10 +6,9 @@ import { requireWorkspace } from "@/lib/permissions/workspace";
 import { formatMoney } from "@/lib/money/calculate";
 import { PrintButton } from "@/features/sales/print-button";
 import { RefundForm } from "@/features/sales/refund-form";
-import { hasPermission } from "@/lib/permissions";
 
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ completed?: string }> }) {
-  const { client, organizationId, role } = await requireWorkspace("sales.read");
+  const { client, organizationId, can } = await requireWorkspace("sales.read");
   const { id } = await params;
   const completed = (await searchParams).completed === "1";
   if (!z.uuid().safeParse(id).success) notFound();
@@ -77,7 +76,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
     {!completed && <Link className="no-print" href="/workspace/sales/scan">Scan invoice reference</Link>}
     {!completed && <section className="setup-card no-print"><h2>Returns and refunds</h2>
       {refundsResult.data?.map(refund => <p key={refund.id}>{money(refund.amount_minor)} · {refund.method} · {refund.reason} · {new Date(refund.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} PKT</p>)}
-      {hasPermission(role, "sales.refund") && sale.status === "completed" && (returnLines.some(line => line.remaining > 0)
+      {can("sales.refund") && sale.status === "completed" && (returnLines.some(line => line.remaining > 0)
         ? <RefundForm saleId={id} branchId={sale.branch_id} lines={returnLines} />
         : <p className="muted">All items on this invoice have been returned.</p>)}
     </section>}

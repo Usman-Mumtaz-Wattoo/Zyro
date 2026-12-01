@@ -25,3 +25,18 @@
 .note { max-width:850px; text-align:center; margin:30px auto 0; font-size:13px; }
 @media(max-width:950px) { .cards { grid-template-columns:1fr; max-width:530px; } .description,.annual { min-height:0; } }
 @media(prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }
+
+/* Only the homepage light variant; the existing dark pricing cards stay untouched. */
+:global(html.light) .section { background:#f5f9ff; color:#142b4c; }
+:global(html.light) .kicker, :global(html.light) .badge, :global(html.light) .trial { color:#285f9f; }
+:global(html.light) :is(.heading p,.description,.annual,.note,.price span) { color:#506783; }
+:global(html.light) .toggle { border-color:#abc9ed; background:#e9f3ff; }
+:global(html.light) .toggle button { color:#345579; }
+:global(html.light) .toggle button[aria-pressed=true] { background:#5595e8; color:#102b50; box-shadow:0 4px 18px #558aca33; }
+:global(html.light) .card { border-color:#c8dcf4; background:#fff; box-shadow:0 16px 38px #315e9b12; }
+:global(html.light) .card:hover { border-color:#5595e8; }
+:global(html.light) .featured { border-color:#5595e8; box-shadow:0 20px 45px #568bd322; }
+:global(html.light) .cta, :global(html.light) .unavailable { background:#5595e8; color:#102b50; }
+:global(html.light) .cta:hover { background:#a7cfff; }
+:global(html.light) .card ul { color:#304b69; border-color:#c8dcf4; }
+:global(html.light) .card li::marker { color:#467cbf; }

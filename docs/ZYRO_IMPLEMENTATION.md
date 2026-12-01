@@ -1,6 +1,35 @@
-# ZYRO Expansion - Audit and Implementation Plan (Step 1 and 2)
+# ZYRO Expansion - Implementation Log
+
+This is the single living document for the expansion. Sections 1-3 are the original audit and plan; section 0 tracks progress.
 
 Date: 2026-12-02. Nothing in the app or database was changed to produce this document.
+
+
+## 0. Progress and rules in force
+
+**Database policy (owner decision, 2026-12-02):** no staging project, nothing applied to the live database by Claude. Every change is an additive migration in `supabase/migrations/`, verified in the local PGlite harness, and left ready for the owner to apply to the main project after explicit approval.
+
+**Baseline:** git commit `be5c25b` (secrets, env files, `tests.zip` and certificates excluded; `.gitignore` extended). Pre-existing failures that are NOT caused by the expansion: 5 stale SQL fixtures (`permanent_free`, `refund_rounding`, `subscriptions`, `tax_configuration`, `workspace_analytics`). They predate the migrations `20261119112625` (tax mapping correction), the paid catalog and later; they were left untouched.
+
+**Invoice-charge question (resolved):** the SQL default of PKR 1 existed only in the foundation migration. `20261119112625_correct_tax_authority_mapping` set the default to 0, reset existing rows to 0 and moved the charge under FBR. The TypeScript estimate default of 0 therefore matches the current SQL. No change was made to the tax engine.
+
+### Phase A - Foundation: complete (pending apply)
+| Item | Result |
+|---|---|
+| Permission source of truth | `permission_catalog` + `private.system_role_permissions` (SQL is authoritative). `has_permission` and 5 RLS policies still call `private.subscription_role_permission`, now table-driven. Subscription entitlement gates untouched. TS mirror is guarded by `tests/unit/permissions-drift.node.test.ts`. |
+| Existing access preserved | 144 role x permission x org combinations produce identical results before and after (`permissions.test.mjs`). |
+| New roles | Built-in templates SUPERVISOR and PURCHASING_OFFICER, plus unlimited custom roles per business. Memberships keep the legacy enum role as a least-privilege floor (CASHIER for custom/template members). `staff.write` and `staff.invite` can never be delegated. |
+| Team Access | Member list with emails, role change, deactivate/reactivate (plan staff limit still enforced), custom role editor. Owner-only, audited. |
+| Audit foundation | `audit_logs` gains branch, entity type/ref, before/after, details, actor role. Append-only (update/delete/truncate blocked), secrets scrubbed, `audit.read` permission with branch scope. Legacy 4-column inserts still work. |
+| Active branch | `src/lib/branch.ts`: cookie preference validated against RLS-visible branches each request. Selector UI ships with the dashboard upgrade so no control exists without effect. |
+| Shared UI | `src/components/ui/page.tsx` wraps existing ZYRO classes (section banner, metric card, table wrap, empty state). |
+| Navigation | Requested groups (Overview, Sales & Customers, Inventory & Supply, Administration), collapsible, permission-aware. Groups for modules not built yet are added with those modules. |
+
+**Migrations ready, NOT applied:** `20261202100000_permission_architecture`, `20261202100100_audit_foundation`, `20261202100200_team_access`.
+
+**Verification:** `npm run test:sql` (console 97, paid-catalog 38, permissions 144-combination baseline match, team-access 53 checks), `npm run test:foundation` 18/18, `tsc --noEmit` clean, eslint clean. Same 5 stale fixtures fail before and after.
+
+**Apply order note:** the app code calls `my_access`, `team_members` and `list_roles`. Apply the three migrations BEFORE deploying this code.
 
 ## 1. What the audit found
 

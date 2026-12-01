@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
+  ChevronDown,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -25,7 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
-import { hasPermission, type Permission } from "@/lib/permissions";
+import { can as canWith, type Permission } from "@/lib/permissions";
 
 type Icon = typeof LayoutDashboard;
 type NavItem = { label: string; href: string; icon: Icon; permission?: Permission | Permission[] };
@@ -44,22 +45,24 @@ function getServerThemeSnapshot() {
 }
 
 const navGroups: Array<{ label: string; items: NavItem[] }> = [
-  { label: "Operations", items: [
+  { label: "Overview", items: [
     { label: "Dashboard", href: "/workspace", icon: LayoutDashboard },
-    { label: "POS terminal", href: "/workspace/pos", icon: ShoppingBag, permission: "pos.sell" },
-    { label: "Sales orders", href: "/workspace/sales", icon: Receipt, permission: "sales.read" },
+  ] },
+  { label: "Sales & Customers", items: [
+    { label: "POS Terminal", href: "/workspace/pos", icon: ShoppingBag, permission: "pos.sell" },
+    { label: "Sales", href: "/workspace/sales", icon: Receipt, permission: "sales.read" },
     { label: "Customers", href: "/workspace/customers", icon: Users, permission: "sales.read" },
   ] },
-  { label: "Catalog & inventory", items: [
-    { label: "Product catalog", href: "/workspace/catalog", icon: Package, permission: ["catalog.write", "pos.sell", "sales.read"] },
+  { label: "Inventory & Supply", items: [
+    { label: "Product Catalog", href: "/workspace/catalog", icon: Package, permission: ["catalog.write", "pos.sell", "sales.read"] },
     { label: "Categories", href: "/workspace/catalog/categories", icon: Tags, permission: "catalog.write" },
     { label: "Purchasing", href: "/workspace/purchasing", icon: Truck, permission: "inventory.write" },
-    { label: "Stock transfers", href: "/workspace/transfers", icon: ArrowLeftRight, permission: "inventory.write" },
+    { label: "Stock Transfers", href: "/workspace/transfers", icon: ArrowLeftRight, permission: "inventory.write" },
   ] },
   { label: "Administration", items: [
-    { label: "Business settings", href: "/workspace/settings", icon: Settings, permission: "settings.write" },
-    { label: "Team access", href: "/workspace/staff", icon: ShieldCheck, permission: "staff.invite" },
+    { label: "Team Access", href: "/workspace/staff", icon: ShieldCheck, permission: "staff.invite" },
     { label: "Tax Configuration", href: "/workspace/settings/tax-configuration", icon: Percent, permission: "tax.write" },
+    { label: "Business Settings", href: "/workspace/settings", icon: Settings, permission: "settings.write" },
   ] },
 ];
 
@@ -68,24 +71,22 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/catalog/categories", "Categories"],
   ["/workspace/catalog/categories/", "Rename category"],
   ["/workspace/catalog/", "Product details"],
-  ["/workspace/catalog", "Product catalog"],
-  ["/workspace/pos", "POS terminal"],
+  ["/workspace/catalog", "Product Catalog"],
+  ["/workspace/pos", "POS Terminal"],
   ["/workspace/sales/", "Invoice details"],
-  ["/workspace/sales", "Sales orders"],
+  ["/workspace/sales", "Sales"],
   ["/workspace/customers", "Customers"],
   ["/workspace/purchasing", "Purchasing"],
-  ["/workspace/transfers", "Stock transfers"],
-  ["/workspace/settings", "Business settings"],
+  ["/workspace/transfers", "Stock Transfers"],
+  ["/workspace/settings", "Business Settings"],
   ["/workspace/settings/tax-configuration", "Tax Configuration"],
-  ["/workspace/staff", "Team access"],
+  ["/workspace/staff", "Team Access"],
   ["/workspace", "Dashboard"],
 ];
 
-function canSee(role: string, permission?: Permission | Permission[]) {
+function canSee(permissions: readonly string[], permission?: Permission | Permission[]) {
   if (!permission) return true;
-  return Array.isArray(permission)
-    ? permission.some((item) => hasPermission(role, item))
-    : hasPermission(role, permission);
+  return canWith(permissions, permission);
 }
 
 function isActive(pathname: string, href: string) {
@@ -96,17 +97,22 @@ export function WorkspaceShell({
   organizationName,
   userEmail,
   role,
+  roleLabel,
+  permissions,
   branchCount,
   children,
 }: {
   organizationName: string;
   userEmail: string;
   role: string;
+  roleLabel: string;
+  permissions: string[];
   branchCount: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const dark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
   const title = pageTitles.find(([path]) => path.endsWith("/") ? pathname.startsWith(path) : path === pathname)?.[1] ?? "Workspace";
   const initials = userEmail.split("@")[0]?.slice(0, 2).toUpperCase() || "U";
@@ -129,10 +135,17 @@ export function WorkspaceShell({
         </div>
         <nav className="sidebar-nav">
           {navGroups.map((group) => {
-            const items = group.items.filter((item) => canSee(role, item.permission));
+            const items = group.items.filter((item) => canSee(permissions, item.permission));
             if (!items.length) return null;
+            const holdsActive = items.some((item) => isActive(pathname, item.href));
+            const open = holdsActive || !collapsed[group.label];
+            const listId = `nav-${group.label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
             return <section className="nav-group" key={group.label}>
-              <h2>{group.label}</h2>
+              <h2><button className="nav-group-toggle" type="button" aria-expanded={open} aria-controls={listId} disabled={holdsActive}
+                onClick={() => setCollapsed((current) => ({ ...current, [group.label]: open }))}>
+                {group.label}<ChevronDown size={13} aria-hidden="true" />
+              </button></h2>
+              <div id={listId} hidden={!open}>
               {items.map((item) => {
                 const IconComponent = item.icon;
                 const active = item.href === "/workspace/catalog" && pathname.startsWith("/workspace/catalog/categories") ? false : isActive(pathname, item.href);
@@ -141,6 +154,7 @@ export function WorkspaceShell({
                   {item.href === "/workspace/pos" && <span className="nav-badge">Cashier</span>}
                 </Link>;
               })}
+              </div>
             </section>;
           })}
         </nav>
@@ -164,8 +178,8 @@ export function WorkspaceShell({
           <div className="topbar-actions">
             <span className="context-pill"><span>Business</span><strong>{organizationName}</strong></span>
             <span className="context-pill branch-pill"><span>Locations</span><strong>{branchCount} active {branchCount === 1 ? "branch" : "branches"}</strong></span>
-            <span className={`role-pill role-${role.toLowerCase()}`}>{role.replace(/_/g, " ")}</span>
-            {hasPermission(role, "pos.sell") && pathname !== "/workspace/pos" && <Link className="button quick-sale" href="/workspace/pos"><ShoppingBag size={15} /> Quick sale</Link>}
+            <span className={`role-pill role-${role.toLowerCase()}`}>{roleLabel}</span>
+            {canWith(permissions, "pos.sell") && pathname !== "/workspace/pos" && <Link className="button quick-sale" href="/workspace/pos"><ShoppingBag size={15} /> Quick sale</Link>}
             <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Switch to light mode" : "Switch to dark mode"}>
               {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>

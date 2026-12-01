@@ -4,21 +4,20 @@ import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { requireWorkspace } from "@/lib/permissions/workspace";
-import { hasPermission } from "@/lib/permissions";
 import { formatMoney } from "@/lib/money/calculate";
 import { ProductForm, ProductStatusForm, StockForm } from "@/features/catalog/forms";
 import { z } from "zod";
 
 export default async function ProductDetails({ params }: { params: Promise<{ id: string }> }) {
-  const { client, organizationId, role } = await requireWorkspace();
+  const { client, organizationId, role, can } = await requireWorkspace();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { data: product, error } = await client.from("products").select("id,name,sku,barcode,category_id,tax_classification,selling_price_minor,active").eq("organization_id", organizationId).eq("id", id).maybeSingle();
   if (error) throw new Error("Unable to load product");
   if (!product) notFound();
-  const canEdit = hasPermission(role, "catalog.write");
+  const canEdit = can("catalog.write");
   const canStock = role === "OWNER" || role === "MANAGER";
-  const canReadHistory = canStock || hasPermission(role, "reports.read");
+  const canReadHistory = canStock || can("reports.read");
   const [categoryResult, selectedCategoryResult, costResult, branchResult, stockResult, movementResult] = await Promise.all([
     canEdit ? loadOptions(client, "categories", organizationId) : Promise.resolve({ data: [], error: null }),
     canEdit && product.category_id ? client.from("categories").select("id,name").eq("organization_id", organizationId).eq("id", product.category_id).maybeSingle() : Promise.resolve({ data: null, error: null }),

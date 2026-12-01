@@ -364,6 +364,53 @@
 }
 @media (max-width: 560px) { .navCta { display: none; } }
 
+/* The homepage owns a cinematic dark palette; only its light variant is scoped here. */
+:global(html.light) .page {
+  --bg: #f5f9ff; --bg2: #eaf3ff; --bg3: #e1efff; --panel: #fff; --panel2: #f0f7ff;
+  --line: #c9ddf4; --line2: #5595e8; --ice: #2862ae; --sky: #5595e8;
+  --blue: #5595e8; --azure: #5595e8; --accent: #669ff0;
+  --text: #142b4c; --soft: #405a78; --muted: #566e89;
+}
+:global(html.light) .page .journey { background: linear-gradient(180deg, var(--bg), var(--bg2) 22%, var(--bg3) 58%, var(--bg)); }
+:global(html.light) .page .solid { background: #f5f9ffeb; border-color: #a7c8ef88; }
+:global(html.light) .page :is(.navLink, .signIn, .copy h2, .heroCopy h1, .grandRow, .deviceCart li b, .donut li b, .finalCopy h2) { color: var(--text); }
+:global(html.light) .page :is(.heroCopy p, .finalCopy p, .status, .cue, .rail a) { color: var(--soft); }
+:global(html.light) .page :is(.heroCopy .kicker, .kicker, .float small, .netTotal small, .badge) { color: var(--ice); }
+:global(html.light) .page .brand img { content: url('/brand/zyro-light.svg'); }
+:global(html.light) .page .core img { content: url('/brand/zyro-light.svg'); }
+:global(html.light) .page :is(.navCta, .btnPrimary, .sheetCta) { color: #102b50; background: #5595e8; box-shadow: 0 10px 28px #85b7fa55; }
+:global(html.light) .page :is(.btnGhost, .status, .header :global(.auth-theme-toggle), .burger) { color: var(--text); border-color: #9fc7f4; background: #ffffffd9; }
+:global(html.light) .page :is(.device, .terminal, .panel, .dash, .matrix) { border-color: var(--line); background: linear-gradient(150deg, #fff, #f2f8ff 60%, #eaf3ff); box-shadow: 0 35px 75px #3767a01e, inset 0 1px 0 #fff; }
+:global(html.light) .page .deviceBar { border-color: var(--line); }
+:global(html.light) .page .glow { background: radial-gradient(ellipse 60% 55% at 72% 50%, #85b7fa55, transparent 70%), radial-gradient(ellipse 40% 40% at 8% 92%, #85b7fa33, transparent 70%); }
+:global(html.light) .page .hero .stage { background: radial-gradient(ellipse at 72% 38%, #daebff, var(--bg) 70%); }
+:global(html.light) .page .heroCopy h1 em, :global(html.light) .page .finalCopy h2 em { background: linear-gradient(100deg, #194d91, #3b79ca 45%, #85b7fa); background-clip: text; -webkit-background-clip: text; color: transparent; }
+:global(html.light) .page :is(.orbA, .orbB) { opacity: .42; }
+:global(html.light) .page .grid { background-image: linear-gradient(#85b7fa33 1px, transparent 1px), linear-gradient(90deg, #85b7fa33 1px, transparent 1px); }
+:global(html.light) .page :is(.deviceGrid div, .tile, .lineIcon, .qty, .chipIcon, .tick) { color: var(--text); border-color: var(--line); background: #e6f1ff; }
+:global(html.light) .page :is(.float, .chip, .toast, .peak, .netTotal, .branchCard, .core, .satellite) { color: var(--text); border-color: var(--line); background: #ffffffeb; box-shadow: 0 18px 42px #3767a026; }
+:global(html.light) .page :is(.float strong, .chip strong, .netTotal span, .branchCard strong, .matrix header strong, .toast strong) { color: var(--text); }
+:global(html.light) .page :is(.charge, .devicePay, .hub, .avatar) { color: #102b50; background: linear-gradient(180deg, #a9cfff, #85b7fa); }
+:global(html.light) .page .charge::after { background: linear-gradient(180deg, #66dfb0, #32b980); }
+:global(html.light) .page .hub small { color: #183a62; }
+:global(html.light) .page .pills li { color: var(--text); background: color-mix(in srgb, #85b7fa calc(var(--on) * 55%), #fff); }
+:global(html.light) .page :is(.stockRow, .kpis, .kpis > div) { border-color: var(--line); }
+:global(html.light) .page .donutTrack { stroke: #d6e8fc; }
+:global(html.light) .page .tip { fill: #fff; }
+:global(html.light) .page .node { color: var(--text); background: #fff; }
+:global(html.light) .page .node[aria-pressed="true"] { color: #102b50; background: #5595e8; }
+:global(html.light) .page .roleRow button { color: var(--text); background: #fff; }
+:global(html.light) .page .roleRow button[aria-pressed="true"] { background: #dcecff; }
+:global(html.light) .page .matrix li { background: #fff; }
+:global(html.light) .page .finale .stage { background: radial-gradient(ellipse at 50% 38%, #85b7fa66, transparent 62%), var(--bg3); }
+:global(html.light) .page .rail a[aria-current="true"] i { background: #5595e8; }
+:global(html.light) .page .pricingFallback { color: var(--text); background: #f5f9ff; }
+
+@media (max-width: 900px) {
+  :global(html.light) .page .sheet { background: #f5f9fff5; }
+  :global(html.light) .page .sheet nav a { color: var(--text); border-color: var(--line); }
+}
+
 /* Still mode: reduced motion, very short windows, or no scripting. Each scene is a normal, fully drawn section. */
 .journey[data-still] .scene { --in: 1; --out: 0; height: auto; margin-top: 0; }
 .journey[data-still] .stage { position: relative; height: auto; min-height: 100svh; }
