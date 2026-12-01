@@ -10,6 +10,7 @@ import {
   BarChart3,
   Bell,
   Boxes,
+  Building2,
   Landmark,
   Wallet,
   Store,
@@ -75,6 +76,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     { label: "Finance & Expenses", href: "/workspace/finance", icon: Wallet, permission: ["finance.write", "reports.read"] },
   ] },
   { label: "Administration", items: [
+    { label: "Branches", href: "/workspace/branches", icon: Building2, permission: "staff.write" },
     { label: "Team Access", href: "/workspace/staff", icon: ShieldCheck, permission: "staff.invite" },
     { label: "Activity & Audit Logs", href: "/workspace/audit", icon: ScrollText, permission: "audit.read" },
     { label: "Tax Configuration", href: "/workspace/settings/tax-configuration", icon: Percent, permission: "tax.write" },
@@ -101,6 +103,7 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/finance", "Finance & Expenses"],
   ["/workspace/reports", "Reports"],
   ["/workspace/notifications", "Notifications"],
+  ["/workspace/branches", "Branches"],
   ["/workspace/registers", "Register Sessions"],
   ["/workspace/suppliers", "Suppliers"],
   ["/workspace/audit", "Activity & Audit Logs"],
