@@ -72,6 +72,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     { label: "Suppliers", href: "/workspace/suppliers", icon: Store, permission: "inventory.write" },
     { label: "Purchasing", href: "/workspace/purchasing", icon: Truck, permission: "inventory.write" },
     { label: "Stock Transfers", href: "/workspace/transfers", icon: ArrowLeftRight, permission: "inventory.write" },
+    { label: "Transfer Orders", href: "/workspace/transfers/orders", icon: ArrowLeftRight, permission: "inventory.write" },
   ] },
   { label: "Business Management", items: [
     { label: "Attendance", href: "/workspace/attendance", icon: Clock },
@@ -109,6 +110,7 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/notifications", "Notifications"],
   ["/workspace/branches", "Branches"],
   ["/workspace/attendance", "Attendance"],
+  ["/workspace/transfers/orders", "Transfer Orders"],
   ["/workspace/customers/loyalty", "Loyalty & Segments"],
   ["/workspace/registers", "Register Sessions"],
   ["/workspace/suppliers", "Suppliers"],

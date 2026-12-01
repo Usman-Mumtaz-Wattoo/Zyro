@@ -368,5 +368,57 @@ check((await one("select public.customer_directory($1) as d", [orgA])).d.custome
 await as(null);
 await denied("update public.loyalty_ledger set points = 999", [], "ledger entries are permanent", "42501");
 await denied("delete from public.loyalty_ledger", [], "ledger cannot be deleted", "42501");
+
+// ---- Transfer orders ------------------------------------------------------------------
+await as(p.owner);
+const dest = (await one("select public.create_branch($1,'Transfer Dest',null,null) as id", [orgA])).id;
+const qtyAt = async (branch, id) => Number((await q("select quantity from public.inventory where branch_id=$1 and product_id=$2", [branch, id]))[0]?.quantity ?? 0);
+const srcBefore = await qtyAt(branchA, prodA), srcC = await qtyAt(branchA, prodC);
+const tk = rk();
+const items = JSON.stringify([{ product_id: prodA, quantity: 4 }, { product_id: prodC, quantity: 2 }]);
+const tr = (await one("select public.create_transfer_order($1,$2,$3,$4::jsonb,'Restock',$5) as id", [orgA, branchA, dest, items, tk])).id;
+check((await one("select public.create_transfer_order($1,$2,$3,$4::jsonb,'Restock',$5) as id", [orgA, branchA, dest, items, tk])).id === tr, "create is idempotent on the request key");
+check(await qtyAt(branchA, prodA) === srcBefore, "a draft transfer does not touch stock");
+await denied("select public.create_transfer_order($1,$2,$2,$3::jsonb,null,$4)", [orgA, branchA, items, rk()], "same source and destination rejected", "22023");
+await denied("select public.create_transfer_order($1,$2,$3,$4::jsonb,null,$5)", [orgA, branchA, dest, JSON.stringify([{ product_id: prodA, quantity: 1 }, { product_id: prodA, quantity: 2 }]), rk()], "duplicate product lines rejected", "22023");
+await denied("select public.create_transfer_order($1,$2,$3,$4::jsonb,null,$5)", [orgA, branchA, dest, JSON.stringify([{ product_id: prodA, quantity: 0 }]), rk()], "zero quantity rejected", "22023");
+await denied("select public.receive_transfer($1,$2,'[{\"product_id\":\"" + prodA + "\",\"quantity\":1}]'::jsonb,$3)", [orgA, tr, rk()], "cannot receive before dispatch", "22023");
+await as(p.inv);
+await denied("select public.dispatch_transfer($1,$2)", [orgA, tr], "inventory manager without source access cannot dispatch", "22023");
+await as(p.ownerB);
+await denied("select public.dispatch_transfer($1,$2)", [orgA, tr], "other business cannot dispatch", "42501");
+await as(p.owner);
+await db.query("select public.dispatch_transfer($1,$2)", [orgA, tr]);
+check(await qtyAt(branchA, prodA) === srcBefore - 4 && await qtyAt(branchA, prodC) === srcC - 2, "dispatch deducts the source once");
+await denied("select public.dispatch_transfer($1,$2)", [orgA, tr], "cannot dispatch twice", "22023");
+const recv = (lines, key = rk()) => db.query("select public.receive_transfer($1,$2,$3::jsonb,$4) as s", [orgA, tr, JSON.stringify(lines), key]);
+await denied("select public.receive_transfer($1,$2,$3::jsonb,$4)", [orgA, tr, JSON.stringify([{ product_id: prodA, quantity: 5 }]), rk()], "cannot receive more than sent", "22023");
+const partKey = rk();
+check((await recv([{ product_id: prodA, quantity: 3 }, { product_id: prodC, quantity: 2 }], partKey)).rows[0].s === "partially_received", "partial receipt leaves the transfer partially_received");
+await recv([{ product_id: prodA, quantity: 3 }], partKey);
+check(await qtyAt(dest, prodA) === 3 && await qtyAt(dest, prodC) === 2, "retrying a receipt with the same key adds nothing");
+await denied("select public.cancel_transfer($1,$2)", [orgA, tr], "partially received transfer cannot be cancelled", "22023");
+check((await recv([{ product_id: prodA, quantity: 1 }])).rows[0].s === "received", "receiving the rest completes the transfer");
+check(await qtyAt(dest, prodA) === 4, "destination holds exactly what was received");
+await denied("select public.receive_transfer($1,$2,$3::jsonb,$4)", [orgA, tr, JSON.stringify([{ product_id: prodA, quantity: 1 }]), rk()], "completed transfer takes no more receipts", "22023");
+// cancel an in-transit transfer: stock returns to the source
+const tr2 = (await one("select public.create_transfer_order($1,$2,$3,$4::jsonb,null,$5) as id", [orgA, branchA, dest, JSON.stringify([{ product_id: prodC, quantity: 1 }]), rk()])).id;
+const beforeC = await qtyAt(branchA, prodC);
+await db.query("select public.dispatch_transfer($1,$2)", [orgA, tr2]);
+await db.query("select public.cancel_transfer($1,$2)", [orgA, tr2]);
+check(await qtyAt(branchA, prodC) === beforeC, "cancelling in transit returns the stock");
+// close short
+const tr3 = (await one("select public.create_transfer_order($1,$2,$3,$4::jsonb,null,$5) as id", [orgA, branchA, dest, JSON.stringify([{ product_id: prodA, quantity: 2 }]), rk()])).id;
+await db.query("select public.dispatch_transfer($1,$2)", [orgA, tr3]);
+await db.query("select public.receive_transfer($1,$2,$3::jsonb,$4)", [orgA, tr3, JSON.stringify([{ product_id: prodA, quantity: 1 }]), rk()]);
+await denied("select public.close_transfer_short($1,$2,'x')", [orgA, tr3], "short close needs a reason", "22023");
+await db.query("select public.close_transfer_short($1,$2,'One unit damaged in transit')", [orgA, tr3]);
+const list = (await one("select public.transfer_orders_list($1) as l", [orgA])).l;
+check(list.length === 3 && list.find(t => t.id === tr3).status === "closed_short" && list.find(t => t.id === tr).items.length === 2, "list returns transfers with their items and final states");
+check((await one("select public.transfer_orders_list($1,'cancelled') as l", [orgA])).l.length === 1, "status filter works");
+await as(p.manager);
+await denied("select public.receive_transfer($1,$2,$3::jsonb,$4)", [orgA, tr3, JSON.stringify([{ product_id: prodA, quantity: 1 }]), rk()], "member without destination access cannot receive", "22023");
+await as(p.owner);
+await denied("update public.transfer_order_items set quantity = 99", [], "clients cannot write transfer lines directly", "42501");
 await db.close();
 console.log(`modules: ${passed} checks passed`);
