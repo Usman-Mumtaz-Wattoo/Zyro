@@ -18,14 +18,17 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   if (error) throw new Error("Unable to load invoice");
   if (!sale) notFound();
 
-  const [linesResult, paymentResult, branchResult, orgResult, refundsResult] = await Promise.all([
+  const [linesResult, paymentResult, branchResult, orgResult, refundsResult, itemDiscResult, exchangesResult, exchangedFromResult] = await Promise.all([
     client.from("sale_items").select("id,product_name,sku,quantity,unit_price_minor,line_total_minor").eq("organization_id", organizationId).eq("sale_id", id),
-    client.from("payments").select("method,amount_minor,cash_received_minor,change_minor").eq("organization_id", organizationId).eq("sale_id", id).maybeSingle(),
+    client.from("payments").select("method,amount_minor,cash_received_minor,change_minor").eq("organization_id", organizationId).eq("sale_id", id).order("method"),
     client.from("branches").select("name").eq("organization_id", organizationId).eq("id", sale.branch_id).single(),
     client.from("organizations").select("name").eq("id", organizationId).single(),
     client.from("refunds").select("id,amount_minor,method,reason,created_at").eq("organization_id", organizationId).eq("sale_id", id).order("created_at", { ascending: false }),
+    client.from("sale_item_discounts").select("sale_item_id,discount_minor").eq("organization_id", organizationId).eq("sale_id", id),
+    client.from("sale_exchanges").select("refund_id,new_sale_id").eq("organization_id", organizationId).eq("branch_id", sale.branch_id),
+    client.from("sale_exchanges").select("refund_id").eq("organization_id", organizationId).eq("new_sale_id", id).maybeSingle(),
   ]);
-  if (linesResult.error || paymentResult.error || branchResult.error || orgResult.error || refundsResult.error) throw new Error("Unable to load receipt details");
+  if (linesResult.error || paymentResult.error || branchResult.error || orgResult.error || refundsResult.error || itemDiscResult.error || exchangesResult.error || exchangedFromResult.error) throw new Error("Unable to load receipt details");
 
   const refundIds = (refundsResult.data ?? []).map(refund => refund.id);
   const refundItems = refundIds.length ? await client.from("refund_items").select("sale_item_id,quantity")
@@ -43,6 +46,9 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   if (customerResult.error || fiscal.error) throw new Error("Unable to load invoice references");
   const cashier = await client.rpc("invoice_cashier_name", { p_organization_id: organizationId, p_sale_id: id });
   if (cashier.error) throw new Error("Unable to load cashier name");
+  const payments = paymentResult.data ?? [];
+  const itemDisc = new Map((itemDiscResult.data ?? []).map(d => [d.sale_item_id, Number(d.discount_minor)]));
+  const exchanged = new Set((exchangesResult.data ?? []).map(e => e.refund_id));
   const invoiceLabel = formatInvoiceNumber(sale.invoice_number);
   const money = (value: number) => formatMoney(BigInt(value));
 
@@ -58,9 +64,9 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         <div><dt>Customer</dt><dd>{customerResult.data?.full_name ?? "Walk-in customer"}{customerResult.data?.phone && <small>{customerResult.data.phone}</small>}</dd></div>
         {sale.status !== "completed" && <div><dt>Status</dt><dd>{sale.status}</dd></div>}
       </dl>
-      <div className="table-wrap"><table><thead><tr><th style={{ width: "40%" }}>Item</th><th style={{ width: "10%" }}>Qty</th><th style={{ width: "25%" }}>Unit price</th><th style={{ width: "25%" }}>Amount</th></tr></thead><tbody>{linesResult.data?.map(line => <tr key={line.id}><td>{line.product_name}<small className="receipt-sku">{line.sku}</small></td><td>{line.quantity}</td><td>{money(line.unit_price_minor)}</td><td>{money(line.line_total_minor)}</td></tr>)}</tbody></table></div>
+      <div className="table-wrap"><table><thead><tr><th style={{ width: "40%" }}>Item</th><th style={{ width: "10%" }}>Qty</th><th style={{ width: "25%" }}>Unit price</th><th style={{ width: "25%" }}>Amount</th></tr></thead><tbody>{linesResult.data?.map(line => <tr key={line.id}><td>{line.product_name}<small className="receipt-sku">{line.sku}</small></td><td>{line.quantity}</td><td>{money(line.unit_price_minor)}</td><td>{money(line.line_total_minor)}{itemDisc.has(line.id) && <small className="receipt-sku">Item discount -{money(itemDisc.get(line.id)!)}</small>}</td></tr>)}</tbody></table></div>
       <div className="receipt-totals"><p><span>Subtotal</span><strong>{money(sale.subtotal_minor)}</strong></p><p><span>Discount</span><strong>-{money(sale.discount_minor)}</strong></p>{sale.fbr_enabled_snapshot && <p><span>FBR goods tax ({Number(sale.tax_basis_points) / 100}%)</span><strong>{money(sale.fbr_tax_minor)}</strong></p>}{sale.pra_enabled_snapshot && <><p><span>PRA services tax ({Number(sale.pra_tax_basis_points) / 100}%)</span><strong>{money(sale.pra_tax_minor)}</strong></p></>}{sale.invoice_charge_minor > 0 && <p><span>{sale.invoice_charge_authority === "FBR" ? "FBR POS service fee" : "Legacy invoice charge (original PRA attribution)"}</span><strong>{money(sale.invoice_charge_minor)}</strong></p>}<p className="receipt-grand"><span>Grand total</span><strong>{money(sale.total_minor)}</strong></p></div>
-      <footer><p><span>Payment method</span><strong>{paymentResult.data?.method === "cash" ? "Cash" : "Card"}</strong></p>{paymentResult.data?.method === "cash" && <><p><span>Cash received</span><strong>{money(paymentResult.data.cash_received_minor)}</strong></p><p><span>Change returned</span><strong>{money(paymentResult.data.change_minor)}</strong></p></>}<p className="receipt-thanks">Thank you for shopping with us!<br />Please keep this receipt for your records.</p><p className="receipt-provider">Powered by ZYRO</p></footer>
+      <footer>{payments.map((p, i) => <div key={i}><p><span>{payments.length > 1 ? `Paid by ${p.method === "cash" ? "cash" : "card"}` : "Payment method"}</span><strong>{payments.length > 1 ? money(p.amount_minor) : p.method === "cash" ? "Cash" : "Card"}</strong></p>{p.method === "cash" && <><p><span>Cash received</span><strong>{money(p.cash_received_minor)}</strong></p><p><span>Change returned</span><strong>{money(p.change_minor)}</strong></p></>}</div>)}{payments.length === 0 && <p><span>Payment method</span><strong>{sale.payment_method === "cash" ? "Cash" : "Card"}</strong></p>}<p className="receipt-thanks">Thank you for shopping with us!<br />Please keep this receipt for your records.</p><p className="receipt-provider">Powered by ZYRO</p></footer>
       <section className="fiscal-status">
         {(["FBR", "PRA"] as const).map(authority => {
           const submission = fiscal.data?.find(record => record.authority === authority);
@@ -75,7 +81,8 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
     <PrintButton nextSale={completed} />
     {!completed && <Link className="no-print" href="/workspace/sales/scan">Scan invoice reference</Link>}
     {!completed && <section className="setup-card no-print"><h2>Returns and refunds</h2>
-      {refundsResult.data?.map(refund => <p key={refund.id}>{money(refund.amount_minor)} · {refund.method} · {refund.reason} · {new Date(refund.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} PKT</p>)}
+      {exchangedFromResult.data && <p className="muted">This sale is an exchange for an earlier refund.</p>}
+      {refundsResult.data?.map(refund => <p key={refund.id}>{money(refund.amount_minor)} · {refund.method} · {refund.reason} · {new Date(refund.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} PKT {exchanged.has(refund.id) ? <em>(exchanged)</em> : can("pos.sell") && <Link href={`/workspace/pos?exchange=${refund.id}`}>Start exchange sale →</Link>}</p>)}
       {can("sales.refund") && sale.status === "completed" && (returnLines.some(line => line.remaining > 0)
         ? <RefundForm saleId={id} branchId={sale.branch_id} lines={returnLines} />
         : <p className="muted">All items on this invoice have been returned.</p>)}
