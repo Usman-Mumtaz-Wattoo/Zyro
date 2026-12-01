@@ -232,5 +232,22 @@ await denied("select public.report_sales($1,null,$2::date,$2::date,'day')", [org
 await as(p.ownerB);
 await denied("select public.report_sales($1,null,$2::date,$2::date,'day')", [orgA, today], "other business denied", "42501");
 await denied("select public.report_sales($1,$2,$3::date,$3::date,'day')", [orgB, branchA, today], "foreign branch rejected in own org", "42501");
+
+// ---- Alerts -------------------------------------------------------------------------
+await as(p.owner);
+const alerts = async (u) => { await as(u); return (await one("select public.business_alerts($1) as a", [orgA])).a; };
+let al = await alerts(p.owner);
+check(al.some(a => a.kind === "out_of_stock") && al.some(a => a.kind === "low_stock" || a.kind === "out_of_stock"), "owner sees stock alerts derived from inventory");
+check(!al.some(a => a.kind === "register_open_long"), "no stale-register alert for a register that is closed");
+await as(null);
+await db.query("insert into public.register_sessions(organization_id,branch_id,opened_by,opened_at,opening_float_minor,request_key) values ($1,$2,$3,now() - interval '20 hours',0,gen_random_uuid())", [orgA, branchA, p.manager]);
+await db.query("insert into public.register_sessions(organization_id,branch_id,opened_by,opened_at,opening_float_minor,request_key,status,closed_by,closed_at,counted_cash_minor,expected_cash_minor,variance_minor) values ($1,$2,$3,now() - interval '30 hours',0,gen_random_uuid(),'closed',$3,now() - interval '29 hours',0,0,0)", [orgA, branchA, p.owner]);
+al = await alerts(p.owner);
+check(al.filter(a => a.kind === "register_open_long").length === 1 && al.find(a => a.kind === "register_open_long").title.startsWith("1 register"), "open register older than 12h alerts once; closed ones do not");
+al = await alerts(p.inv);
+check(al.every(a => ["out_of_stock","low_stock","stale_purchase_drafts","stale_stock_counts"].includes(a.kind)), "inventory manager gets no register alerts");
+await as(p.ownerB);
+check((await one("select public.business_alerts($1) as a", [orgB])).a.every(a => a.kind !== "register_open_long"), "alerts never include another business's data");
+await denied("select public.business_alerts($1)", [orgA], "non-member cannot read another business's alerts", "42501");
 await db.close();
 console.log(`modules: ${passed} checks passed`);

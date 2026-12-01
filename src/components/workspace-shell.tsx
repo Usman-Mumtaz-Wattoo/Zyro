@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BarChart3,
+  Bell,
   Boxes,
   Landmark,
   Wallet,
@@ -53,6 +54,7 @@ function getServerThemeSnapshot() {
 const navGroups: Array<{ label: string; items: NavItem[] }> = [
   { label: "Overview", items: [
     { label: "Dashboard", href: "/workspace", icon: LayoutDashboard },
+    { label: "Notifications", href: "/workspace/notifications", icon: Bell },
   ] },
   { label: "Sales & Customers", items: [
     { label: "POS Terminal", href: "/workspace/pos", icon: ShoppingBag, permission: "pos.sell" },
@@ -98,6 +100,7 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/inventory", "Inventory Control"],
   ["/workspace/finance", "Finance & Expenses"],
   ["/workspace/reports", "Reports"],
+  ["/workspace/notifications", "Notifications"],
   ["/workspace/registers", "Register Sessions"],
   ["/workspace/suppliers", "Suppliers"],
   ["/workspace/audit", "Activity & Audit Logs"],
