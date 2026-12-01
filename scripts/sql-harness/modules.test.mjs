@@ -472,5 +472,22 @@ await as(p.owner);
 check((await one("select public.purchase_orders_overview($1,'awaiting_approval') as o", [orgA])).o.orders.length === 0, "nothing left awaiting approval");
 const ovr = (await one("select public.purchase_orders_overview($1) as o", [orgA])).o;
 check(Number(ovr.approval_threshold_minor) === 1000000 && ovr.orders.length >= 5 && ovr.orders[0].items.length === 2, "overview lists orders with items and the threshold");
+
+// ---- Dashboard KPIs --------------------------------------------------------------------
+await as(p.owner);
+const kp = async (u, branch = null) => { await as(u); return (await one("select public.dashboard_kpis($1,$2) as k", [orgA, branch])).k; };
+let k = await kp(p.owner);
+check(Number(k.sales_minor) === 250000 + 999999 + 50000 + 77700 && Number(k.orders) === 4 && Number(k.average_order_minor) === Math.floor(1377699 / 4), "owner KPIs: today's sales, orders and average");
+check("expenses_minor" in k && "out_of_stock" in k && "pending_approvals" in k && "staff_on_shift" in k, "owner sees every KPI group");
+const kBranch = await kp(p.owner, branchA);
+check(Number(kBranch.orders) === 4, "branch filter keeps that branch's figures");
+const kEmpty = await kp(p.owner, dest);
+check(Number(kEmpty.orders) === 0 && Number(kEmpty.sales_minor) === 0, "a branch with no sales shows zeros");
+k = await kp(p.inv);
+check(!("sales_minor" in k) && !("expenses_minor" in k) && !("pending_approvals" in k) && "out_of_stock" in k, "an inventory manager sees stock KPIs only");
+await as(p.ownerB);
+await denied("select public.dashboard_kpis($1)", [orgA], "other business cannot read KPIs", "42501");
+await as(p.owner);
+await denied("select public.dashboard_kpis($1,$2)", [orgB, branchA], "a foreign branch is rejected", "42501");
 await db.close();
 console.log(`modules: ${passed} checks passed`);

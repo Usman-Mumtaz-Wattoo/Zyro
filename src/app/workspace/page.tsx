@@ -4,6 +4,7 @@ import { ArrowUpRight, Clock3, MapPin, PackagePlus, ShoppingBag, Store, Truck } 
 
 import { DashboardAnalytics } from "@/features/dashboard/dashboard-analytics";
 import { readAnalytics } from "@/features/dashboard/read";
+import { KpiPanel } from "@/features/dashboard/kpi-panel";
 import styles from "./dashboard.module.css";
 
 export default async function Workspace() {
@@ -36,6 +37,8 @@ export default async function Workspace() {
           <div><dt><Store />Active branches</dt><dd>{branches.length}</dd></div>
         </dl>
       </header>
+
+      <KpiPanel client={client} organizationId={organizationId} />
 
       {shortcuts.length > 0 && <nav className={styles.shortcuts} aria-label="Quick actions">
         {shortcuts.map(({ href, icon: Icon, title, detail }) => (

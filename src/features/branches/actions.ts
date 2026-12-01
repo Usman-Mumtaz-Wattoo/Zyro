@@ -15,3 +15,8 @@ export async function setActiveBranch(branchId: string): Promise<void> {
   else store.set(ACTIVE_BRANCH_COOKIE, branch.id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/workspace", maxAge: 60 * 60 * 24 * 365 });
   revalidatePath("/workspace", "layout");
 }
+
+/** Form-friendly wrapper used by the branch selector. */
+export async function chooseBranch(form: FormData): Promise<void> {
+  await setActiveBranch(String(form.get("branchId") ?? ""));
+}
