@@ -13,7 +13,7 @@
     "test:foundation": "node --experimental-strip-types --test tests/unit/foundation.node.test.ts tests/unit/permissions-drift.node.test.ts",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:sql": "node scripts/sql-harness/console.test.mjs && node scripts/sql-harness/paid-catalog.test.mjs && node scripts/sql-harness/permissions.test.mjs && node scripts/sql-harness/team-access.test.mjs",
+    "test:sql": "node scripts/sql-harness/console.test.mjs && node scripts/sql-harness/paid-catalog.test.mjs && node scripts/sql-harness/permissions.test.mjs && node scripts/sql-harness/team-access.test.mjs && node scripts/sql-harness/modules.test.mjs",
     "test:sql-fixtures": "node scripts/sql-harness/fixtures.mjs"
   },
   "engines": {

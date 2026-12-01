@@ -15,6 +15,7 @@ import {
   Package,
   Percent,
   Receipt,
+  ScrollText,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -61,6 +62,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
   ] },
   { label: "Administration", items: [
     { label: "Team Access", href: "/workspace/staff", icon: ShieldCheck, permission: "staff.invite" },
+    { label: "Activity & Audit Logs", href: "/workspace/audit", icon: ScrollText, permission: "audit.read" },
     { label: "Tax Configuration", href: "/workspace/settings/tax-configuration", icon: Percent, permission: "tax.write" },
     { label: "Business Settings", href: "/workspace/settings", icon: Settings, permission: "settings.write" },
   ] },
@@ -81,6 +83,7 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/settings", "Business Settings"],
   ["/workspace/settings/tax-configuration", "Tax Configuration"],
   ["/workspace/staff", "Team Access"],
+  ["/workspace/audit", "Activity & Audit Logs"],
   ["/workspace", "Dashboard"],
 ];
 
