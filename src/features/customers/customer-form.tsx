@@ -1,0 +1,4 @@
+"use client";
+import{useActionState}from"react";
+import{saveCustomer}from"./actions";
+export function CustomerForm(){const[state,action,pending]=useActionState(saveCustomer,{});return <form className="form-stack" action={action}><label>Customer name<input name="name" placeholder="e.g. Ali Khan" required minLength={2} maxLength={160} autoComplete="name"/></label><label>Phone (optional)<input name="phone" placeholder="+92 300 1234567" type="tel" maxLength={32} autoComplete="tel"/></label><label>Email (optional)<input name="email" placeholder="customer@example.com" type="email" maxLength={254} autoComplete="email"/></label>{state.error&&<p role="alert" className="error">{state.error}</p>}{state.message&&<p role="status" className="notice">{state.message}</p>}<button className="button" disabled={pending}>{pending?"Saving…":"Save customer"}</button></form>;}

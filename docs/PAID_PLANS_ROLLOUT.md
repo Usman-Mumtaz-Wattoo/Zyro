@@ -1,0 +1,29 @@
+# ZYRO paid subscription catalog
+
+## Current implementation
+
+`20261201120300_paid_catalog.sql` is a forward-only migration following the three deployed Control Center migrations. It creates Starter (PKR 2,499 monthly / 24,990 yearly), Professional (PKR 5,999 / 59,990), and Enterprise (PKR 12,999 / 129,990) as database records. Prices are stored in minor units. It also configures the existing trial singleton for a 14-day Starter trial. Existing businesses are snapshotted into a private grandfathering table and are **not** enrolled automatically.
+
+An anonymous, restricted `published_pricing()` RPC supplies the public homepage. Draft, hidden, archived, Free, or unpriced packages cannot appear. The owner catalog and editor retain price/feature history, display order, publication and a single recommended badge. Only enforced POS, catalog, inventory, purchasing, branch, staff and product capabilities are advertised in the initial data. Product limit `NULL` means unlimited; no fake enterprise features are promised. The trial plan must remain the active public Starter plan. Both newly created Free plans and new Free subscriptions are rejected at the database boundary.
+
+The public pricing choice is stored temporarily in a same-site HTTP-only cookie through `/pricing/select`. For new organizations, Starter is automatically enrolled once via the existing onboarding transaction. Selecting Professional or Enterprise skips the trial and gives no paid entitlement. A business owner may request a paid activation invoice through `request_subscription_checkout`; it reuses the existing invoice/payment ledger, locks the organization to avoid duplicate requests, and validates membership inside the RPC. The platform's independently verified offline payment path activates a non-test paid invoice. The Safepay integration remains **sandbox only** and test payments never activate real subscriptions. There is no configured live online checkout or automatic recurring debit.
+
+For an existing enrolled business, paid plan changes continue to use the existing platform-owner workflow. Existing active subscribers retain their recorded price snapshots. Historical Free records, if present in another environment, remain readable; no new Free subscriptions can be assigned. Newly created businesses without an activated subscription cannot bypass branch/staff/product restrictions through direct writes; the initial owner and branch are permitted during the onboarding transaction. Existing unenrolled businesses retain their access from before this migration.
+
+## Deployment verification
+
+The migration `20261201120300_paid_catalog.sql` was applied to the MAIN project `svszulwzqkdcvwhagibt` using the reviewed single-migration deployment script. The script reported exit code 0 and a subsequent dry run reported no pending migrations. The fresh full backup used for deployment is `D:\ZYRO-SAFE-BACKUPS\zyro-main-svszulwzqkdcvwhagibt-20261201-235122-39f05541.dump` (1,052,752 bytes; 1,422 archive entries); its catalog was readable, but **no restore was tested**.
+
+Independent read-only database checks confirmed version `20261201120300`, all three published paid plans and approved prices, Starter-only 14-day trial configuration, the published pricing RPC payload, six subscription-related tables with RLS enabled, and expected anonymous/authenticated RPC execute permissions. The two existing organizations remain enrolled in legacy access, and neither was automatically assigned a subscription. The observed database contains two organizations, three products, six sales, no subscriptions, and no Free plans. An HTTP 200 response from the locally running homepage included Starter, Professional, and Enterprise without a pricing-unavailable message. Live authenticated onboarding, platform-owner editing, billing and payment flows have **not** been end-to-end verified. A successful migration does not verify those user journeys.
+
+## Rollout and recovery
+
+For subsequent deployments, obtain a fresh, restorable full backup; verify the target and all migration history; perform an explicit-target dry run showing only reviewed pending migrations. `scripts/backup-main-supabase.ps1` prompts privately for the database password and creates a full archive outside Git. The separate `scripts/deploy-paid-catalog-main.ps1 -BackupPath <fresh-archive>` was built for this exact migration: it checks its SHA-256, uses the CA-verified main project Session Pooler, and refuses any other pending migration. It should not be reused for future migrations. Do not use the older Control Center backup as this migration's recovery point.
+
+Confirm the migration atomically completes, then verify table counts, the three approved prices and entitlements, anonymous published pricing, trial configuration, and private RLS/execute grants. Test actual signup, confirmation, owner MFA, Starter onboarding, Professional invoice request, verified offline settlement, and cross-tenant denial using authorized test accounts. Do not use a sandbox payment as evidence of a live paid activation.
+
+External launch steps: configure a real payment provider or a documented and controlled manual payment workflow, payment confirmation and reconciliation, a notification delivery system, and a scheduled expiry job. No automatic debit or renewal is currently configured. Do not advertise live online checkout before these are verified.
+
+## Local checks
+
+`npm.cmd test` covers UI and auth behaviors. `npm.cmd run test:sql` runs the historical Control Center regression suite against its preceding migration set, then the paid-catalog suite against the full migration chain in disposable in-memory PostgreSQL. `npm.cmd run test:foundation`, `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build`, and `npm.cmd run test:e2e` provide the remaining local checks. Local SQL tests are not proof of live database deployment or payment processing.

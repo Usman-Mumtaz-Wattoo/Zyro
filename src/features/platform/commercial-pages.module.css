@@ -1,0 +1,8 @@
+.stack{display:grid;gap:24px}.stack>p{max-width:76ch;line-height:1.6;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.card{display:flex;flex-direction:column;gap:10px;padding:24px;min-height:215px;background:var(--bg);border:1px solid var(--line);border-radius:18px}
+.card h2{font-size:clamp(19px,2vw,25px);letter-spacing:-.04em;margin:0}.card p{margin:0;line-height:1.6;overflow-wrap:anywhere}
+.card a{margin-top:auto;color:var(--accent);font-weight:700;text-decoration:none}.card a:hover{text-decoration:underline}
+.eyebrow{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.13em;color:var(--accent)}
+.note{padding:20px 24px;background:var(--bg);border:1px solid var(--line);border-radius:15px;max-width:850px;line-height:1.6}
+.note p{margin:8px 0 0}

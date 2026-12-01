@@ -1,0 +1,11 @@
+Reset your ZYRO password
+
+Use the link below to choose a new password for your ZYRO account.
+
+Choose a new password
+{{ .ConfirmationURL }}
+
+If you didn’t request a reset, you can ignore this email. Your password stays the same.
+
+ZYRO Team
+© ZYRO

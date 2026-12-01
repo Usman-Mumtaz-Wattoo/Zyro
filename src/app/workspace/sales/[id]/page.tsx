@@ -1,0 +1,91 @@
+import { formatInvoiceNumber } from "@/features/sales/invoice-label";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { requireWorkspace } from "@/lib/permissions/workspace";
+import { formatMoney } from "@/lib/money/calculate";
+import { PrintButton } from "@/features/sales/print-button";
+import { RefundForm } from "@/features/sales/refund-form";
+import { hasPermission } from "@/lib/permissions";
+
+export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ completed?: string }> }) {
+  const { client, organizationId, role } = await requireWorkspace("sales.read");
+  const { id } = await params;
+  const completed = (await searchParams).completed === "1";
+  if (!z.uuid().safeParse(id).success) notFound();
+  const { data: sale, error } = await client.from("sales")
+    .select("id,branch_id,customer_id,cashier_id,invoice_number,payment_method,status,subtotal_minor,discount_minor,tax_basis_points,tax_minor,fbr_tax_minor,pra_tax_minor,pra_tax_basis_points,fbr_enabled_snapshot,pra_enabled_snapshot,invoice_charge_minor,invoice_charge_authority,total_minor,currency,created_at")
+    .eq("organization_id", organizationId).eq("id", id).maybeSingle();
+  if (error) throw new Error("Unable to load invoice");
+  if (!sale) notFound();
+
+  const [linesResult, paymentResult, branchResult, orgResult, refundsResult] = await Promise.all([
+    client.from("sale_items").select("id,product_name,sku,quantity,unit_price_minor,line_total_minor").eq("organization_id", organizationId).eq("sale_id", id),
+    client.from("payments").select("method,amount_minor,cash_received_minor,change_minor").eq("organization_id", organizationId).eq("sale_id", id).maybeSingle(),
+    client.from("branches").select("name").eq("organization_id", organizationId).eq("id", sale.branch_id).single(),
+    client.from("organizations").select("name").eq("id", organizationId).single(),
+    client.from("refunds").select("id,amount_minor,method,reason,created_at").eq("organization_id", organizationId).eq("sale_id", id).order("created_at", { ascending: false }),
+  ]);
+  if (linesResult.error || paymentResult.error || branchResult.error || orgResult.error || refundsResult.error) throw new Error("Unable to load receipt details");
+
+  const refundIds = (refundsResult.data ?? []).map(refund => refund.id);
+  const refundItems = refundIds.length ? await client.from("refund_items").select("sale_item_id,quantity")
+    .eq("organization_id", organizationId).eq("branch_id", sale.branch_id).in("refund_id", refundIds)
+    : { data: [], error: null };
+  if (refundItems.error) throw new Error("Unable to load remaining return quantities");
+  const returnedByItem = new Map<string, number>();
+  for (const item of refundItems.data ?? []) returnedByItem.set(item.sale_item_id, (returnedByItem.get(item.sale_item_id) ?? 0) + Number(item.quantity));
+  const returnLines = (linesResult.data ?? []).map(line => ({
+    id: line.id, name: line.product_name, sold: Number(line.quantity),
+    remaining: Math.max(0, Number(line.quantity) - (returnedByItem.get(line.id) ?? 0)),
+  }));
+  const customerResult = sale.customer_id ? await client.from("customers").select("full_name,phone").eq("organization_id", organizationId).eq("id", sale.customer_id).maybeSingle() : { data: null, error: null };
+  const fiscal = await client.from("tax_authority_submissions").select("authority,status,external_invoice_reference").eq("organization_id", organizationId).eq("branch_id", sale.branch_id).eq("sale_id", id);
+  if (customerResult.error || fiscal.error) throw new Error("Unable to load invoice references");
+  const cashier = await client.rpc("invoice_cashier_name", { p_organization_id: organizationId, p_sale_id: id });
+  if (cashier.error) throw new Error("Unable to load cashier name");
+  const invoiceLabel = formatInvoiceNumber(sale.invoice_number);
+  const money = (value: number) => formatMoney(BigInt(value));
+
+  return <main className="workspace">
+    <Link className="eyebrow no-print" href="/workspace/sales">← SALES HISTORY</Link>
+    {completed && <div className="no-print sale-completed-heading" role="status"><h1>Sale completed</h1><p>Payment recorded. Your finalized invoice is ready to print.</p></div>}
+    <article className="receipt setup-card">
+      <header className="receipt-brand"><h1>{orgResult.data.name}</h1><p>{branchResult.data.name}</p><span className="receipt-document-title">CUSTOMER INVOICE</span></header>
+      <dl className="receipt-details">
+        <div><dt>Invoice number</dt><dd>{invoiceLabel}</dd></div>
+        <div><dt>Date / time</dt><dd>{new Date(sale.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" })} PKT</dd></div>
+        <div><dt>Cashier</dt><dd>{cashier.data}</dd></div>
+        <div><dt>Customer</dt><dd>{customerResult.data?.full_name ?? "Walk-in customer"}{customerResult.data?.phone && <small>{customerResult.data.phone}</small>}</dd></div>
+        {sale.status !== "completed" && <div><dt>Status</dt><dd>{sale.status}</dd></div>}
+      </dl>
+      <div className="table-wrap"><table><thead><tr><th style={{ width: "40%" }}>Item</th><th style={{ width: "10%" }}>Qty</th><th style={{ width: "25%" }}>Unit price</th><th style={{ width: "25%" }}>Amount</th></tr></thead><tbody>{linesResult.data?.map(line => <tr key={line.id}><td>{line.product_name}<small className="receipt-sku">{line.sku}</small></td><td>{line.quantity}</td><td>{money(line.unit_price_minor)}</td><td>{money(line.line_total_minor)}</td></tr>)}</tbody></table></div>
+      <div className="receipt-totals"><p><span>Subtotal</span><strong>{money(sale.subtotal_minor)}</strong></p><p><span>Discount</span><strong>-{money(sale.discount_minor)}</strong></p>{sale.fbr_enabled_snapshot && <p><span>FBR goods tax ({Number(sale.tax_basis_points) / 100}%)</span><strong>{money(sale.fbr_tax_minor)}</strong></p>}{sale.pra_enabled_snapshot && <><p><span>PRA services tax ({Number(sale.pra_tax_basis_points) / 100}%)</span><strong>{money(sale.pra_tax_minor)}</strong></p></>}{sale.invoice_charge_minor > 0 && <p><span>{sale.invoice_charge_authority === "FBR" ? "FBR POS service fee" : "Legacy invoice charge (original PRA attribution)"}</span><strong>{money(sale.invoice_charge_minor)}</strong></p>}<p className="receipt-grand"><span>Grand total</span><strong>{money(sale.total_minor)}</strong></p></div>
+      <footer><p><span>Payment method</span><strong>{paymentResult.data?.method === "cash" ? "Cash" : "Card"}</strong></p>{paymentResult.data?.method === "cash" && <><p><span>Cash received</span><strong>{money(paymentResult.data.cash_received_minor)}</strong></p><p><span>Change returned</span><strong>{money(paymentResult.data.change_minor)}</strong></p></>}<p className="receipt-thanks">Thank you for shopping with us!<br />Please keep this receipt for your records.</p><p className="receipt-provider">Powered by ZYRO</p></footer>
+      <section className="fiscal-status">
+        {(["FBR", "PRA"] as const).map(authority => {
+          const submission = fiscal.data?.find(record => record.authority === authority);
+          const enabled = authority === "FBR" ? sale.fbr_enabled_snapshot : sale.pra_enabled_snapshot;
+          if (!enabled && !submission) return null;
+          return <p key={authority}><strong>{authority}: </strong>{submission?.status === "submitted" && submission.external_invoice_reference
+            ? <>Recorded reference: {submission.external_invoice_reference}. Environment and official verification are not established by this receipt.</>
+            : <>Not fiscally confirmed{submission ? " (" + submission.status + ")" : " — submission not recorded"}.</>}</p>;
+        })}
+      </section>
+    </article>
+    <PrintButton nextSale={completed} />
+    {!completed && <Link className="no-print" href="/workspace/sales/scan">Scan invoice reference</Link>}
+    {!completed && <section className="setup-card no-print"><h2>Returns and refunds</h2>
+      {refundsResult.data?.map(refund => <p key={refund.id}>{money(refund.amount_minor)} · {refund.method} · {refund.reason} · {new Date(refund.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} PKT</p>)}
+      {hasPermission(role, "sales.refund") && sale.status === "completed" && (returnLines.some(line => line.remaining > 0)
+        ? <RefundForm saleId={id} branchId={sale.branch_id} lines={returnLines} />
+        : <p className="muted">All items on this invoice have been returned.</p>)}
+    </section>}
+  </main>;
+}
+
+
+
+
+
+

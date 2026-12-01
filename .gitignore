@@ -1,0 +1,21 @@
+node_modules/
+.next/
+.next-*/
+.env*
+!.env.example
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+
+.next-e2e/
+
+# Archives that may bundle env files
+tests.zip
+*.zip
+.git/stale-index-lock*
+*.dump
+*.backup
+*.crt
+*.pem

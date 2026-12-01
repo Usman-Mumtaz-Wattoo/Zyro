@@ -1,0 +1,15 @@
+{
+  "confirmation": "Confirm your email | ZYRO",
+  "recovery": "Reset your ZYRO password",
+  "invite": "Your invitation to ZYRO",
+  "magic_link": "Your ZYRO sign-in link",
+  "email_change": "Confirm your new ZYRO email address",
+  "reauthentication": "{{ .Token }} is your ZYRO verification code",
+  "password_changed_notification": "Your ZYRO password was changed",
+  "email_changed_notification": "Your ZYRO email address was changed",
+  "phone_changed_notification": "Your ZYRO phone number was changed",
+  "mfa_factor_enrolled_notification": "A verification method was added | ZYRO",
+  "mfa_factor_unenrolled_notification": "A verification method was removed | ZYRO",
+  "identity_linked_notification": "A sign-in method was linked | ZYRO",
+  "identity_unlinked_notification": "A sign-in method was removed | ZYRO"
+}

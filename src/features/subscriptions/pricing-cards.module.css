@@ -1,0 +1,27 @@
+.section { padding: clamp(76px, 10vw, 140px) clamp(20px, 5vw, 90px); background:#081424; color:#f5f9ff; }
+.heading { max-width: 760px; margin: 0 auto 46px; text-align:center; }
+.kicker { font-size:12px; letter-spacing:.18em; color:#82b8f7; text-transform:uppercase; font-weight:700; }
+.heading h2 { font-size:clamp(34px,4vw,58px); letter-spacing:-.045em; line-height:1.08; margin:16px auto; }
+.heading p,.description,.annual,.note { color:#b1bfd0; line-height:1.55; }
+.toggle { display:inline-flex; border:1px solid #37445a; padding:4px; border-radius:99px; margin-top:22px; background:#14233a; }
+.toggle button { padding:10px 23px; border:0; background:transparent; border-radius:99px; color:#bdcadc; cursor:pointer; font:inherit; }
+.toggle button[aria-pressed=true] { background:#f4f8ff; color:#122442; box-shadow:0 4px 18px #0003; }
+.cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; max-width:1320px; margin:auto; align-items:stretch; }
+.card { position:relative; display:flex; flex-direction:column; border:1px solid #334259; border-radius:22px; padding:clamp(23px,2.5vw,38px); background:#101f32; transition:transform .2s,border-color .2s; }
+.card:hover { transform:translateY(-4px); border-color:#86aadd; }
+.featured { border-color:#70aaff; box-shadow:0 16px 40px #0004; }
+.badge { position:absolute; right:24px; top:27px; color:#a9d4ff; font-size:10px; font-weight:800; letter-spacing:.1em; }
+.card h3 { margin:0 0 10px; font-size:24px; letter-spacing:-.025em; }
+.description { min-height:54px; margin:0 0 20px; font-size:14px; }
+.price strong { font-size:clamp(28px,2.6vw,40px); letter-spacing:-.05em; }
+.price span { color:#adbdd2; }
+.annual { min-height:45px; margin:10px 0 0; font-size:13px; }
+.trial { color:#a9d4ff; font-size:13px; font-weight:650; margin:0 0 15px; }
+.cta,.unavailable { display:block; text-align:center; border-radius:11px; padding:13px; margin:12px 0 24px; background:#eff5ff; color:#11284a; font-weight:750; }
+.cta:hover { background:#a9d1ff; }
+.unavailable { opacity:.6; }
+.card ul { border-top:1px solid #334259; padding:20px 0 0 20px; margin:0; line-height:1.9; color:#dce8f8; font-size:14px; }
+.card li::marker { color:#79b9ff; }
+.note { max-width:850px; text-align:center; margin:30px auto 0; font-size:13px; }
+@media(max-width:950px) { .cards { grid-template-columns:1fr; max-width:530px; } .description,.annual { min-height:0; } }
+@media(prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }

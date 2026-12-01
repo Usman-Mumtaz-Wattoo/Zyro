@@ -1,0 +1,77 @@
+# ZYRO Expansion - Audit and Implementation Plan (Step 1 and 2)
+
+Date: 2026-12-02. Nothing in the app or database was changed to produce this document.
+
+## 1. What the audit found
+
+### Stack and conventions
+- Next.js ^16.4 (webpack build), React 19, Supabase SSR, Zod 4, Vitest, Playwright. `AGENTS.md` says this Next.js has breaking changes: read `node_modules/next/dist/docs/` before writing route/server-action code.
+- Styling is plain CSS: tokens in `src/app/globals.css` (`--bg --surface --accent --line --success --warning --danger --sidebar`, light and dark via `.dark` class), plus CSS modules. No Tailwind utility styling in the workspace. New pages must reuse these tokens and the `app-shell / nav-group / nav-item` classes in `src/components/workspace-shell.tsx`.
+- Baseline: `npm run typecheck` passes clean. Lint, unit tests and build were not re-run yet. Earlier notes in `docs/PROGRESS.md` record that parallel builds hit Windows EPERM errors and Playwright cannot run in that environment.
+
+### Tenancy and security model (strong, reuse as is)
+- Tenant root: `organizations`; `organization_memberships(org, user, role, active)`; `branch_memberships`. Every business table carries `organization_id` with composite FKs `(organization_id, id)`, which blocks cross-tenant references at the schema level.
+- Reads go through RLS using `current_org_role`, `can_access_branch` and `has_permission(org, text)`. Authenticated users have SELECT only. All writes are SECURITY DEFINER RPCs that re-check permission and branch access, take advisory locks, and use idempotency keys (`complete_sale`, `process_refund`, `receive_purchase_order`, `transfer_stock`, `adjust_stock`, `save_*`).
+- Server side: `requireWorkspace(permission)` resolves the org from the authenticated user's membership. The browser never supplies authority.
+- Platform owner is a separate system (`platform_*` RPCs, MFA/AAL2, `private.subscription_admin()`), and billing uses `subscription_plans`, `plan_features(plan, feature, enabled, limit_value)` and limit triggers. Plan gating for new modules must go through `plan_features`.
+
+### Money, tax and inventory
+- Money is bigint minor units end to end. Sales snapshot subtotal, discount, taxable, tax, invoice charge and total.
+- Tax: `src/lib/money/calculate.ts` (UI estimate) mirrors the authoritative SQL inside `complete_sale`. It supports goods (FBR), service (PRA), exempt, cash vs card as alternatives, and a per-invoice charge. Tax authority config, encrypted credentials, submissions and audit live in `tax_authority_*` tables. This is the engine to extend, never replace.
+- Inventory: `inventory(branch, product, quantity CHECK 0..1e9)` plus an `inventory_movements` ledger with request keys. Negative stock is impossible at the DB level.
+
+### Gaps and risks that affect the plan
+1. **No git history.** The repo has zero commits and everything is untracked. There is no rollback point. This should be fixed before any code change.
+2. **Permission definitions are duplicated** in TS (`src/lib/permissions/index.ts`) and SQL (`has_permission`). The early SQL version I read does not list `tax.write` or `staff.invite`, which the TS grants include. Later migrations may redefine it; I need the live definition before touching roles.
+3. **Roles are a fixed Postgres enum** (OWNER, MANAGER, CASHIER, INVENTORY_MANAGER, ACCOUNTANT). Supervisor, Purchasing Officer and custom roles need a permissions table and a role-to-permission mapping, with the enum left in place for compatibility.
+4. **Schema limits that block requested features:** `currency = 'PKR'` check; `payment_method` enum is cash/card only; sale status is completed/voided only; purchase status is draft/received/cancelled (no approval or partial receiving); transfers are a single instant row with one product (no states or in-transit); customers hold only name/phone/email; products have no image, brand, variants, tax category column, wholesale price or batch/serial/expiry; `audit_logs` stores only action and entity id, with no before/after values or branch, and is readable by OWNER only.
+5. **One organization per user and no branch selector.** `create_business` is unique per creator and `requireWorkspace` takes the earliest membership. The dashboard branch selector therefore needs a server-validated "active branch" concept.
+6. **Migration state is uncertain.** 38 local migrations exist, but the last verified live count in `PROGRESS.md` was 18 (19 Nov). `docs/unapplied-migrations/` exists. Live state must be confirmed against staging before any new migration.
+7. **Tax defaults differ:** SQL `invoice_charge_minor` default is 100 (PKR 1) while `DEFAULT_TAX.invoiceCharge` in TS is 0n. May be intentional for UI estimates only. I will confirm against the latest tax migrations rather than assume.
+
+## 2. Feature inventory (to confirm by reading each page during its phase)
+
+| Module | Status | Notes |
+|---|---|---|
+| 1 Dashboard | Partial | Revenue chart and tax summary exist (`workspace_analytics`). Missing most KPIs, filters, branch selector, widgets |
+| 2 POS Terminal | Partial | Cash/card checkout, customer pick, cart discount. Missing held carts, variants, split pay, approvals, register sessions |
+| 3 Sales | Partial | History, filters, invoice, refunds via `process_refund`. Missing exchanges, reversal workflow, export |
+| 4 Orders | Missing | No order table or lifecycle |
+| 5 CRM | Minimal | Basic customers only |
+| 6 Catalog | Partial | Products, categories, cost split. Missing variants, images, bulk import, price history |
+| 7 Purchasing | Partial | Draft and receive only |
+| 8 Transfers | Partial | Instant single-product transfer. Needs state machine |
+| 9 Inventory control | Partial | Ledger and adjust_stock. Missing counts, reservations, damaged, valuation |
+| 10 Suppliers | Partial | `suppliers` table and `save_supplier`, no dedicated page |
+| 11 Finance | Missing | No expenses |
+| 12 Reports | Missing | Only dashboard analytics |
+| 13 Marketing | Missing | |
+| 14 Staff and attendance | Partial | Invitations and roles exist. No attendance |
+| 15 Branches | Partial | `create_branch`, `set_branch_active`. No management page |
+| 16 Team access | Partial | Fixed roles only |
+| 17 Audit | Minimal | Thin table, no UI |
+| 18 Notifications | Missing | |
+| 19 Integrations | Partial | Tax integration status only |
+| 20 Settings | Partial | `business_settings` exists |
+| 21 Tax config | Done | Extend only |
+
+## 3. Phased plan (each slice: inspect, migration draft, RLS and cross-tenant tests, backend, UI, verify)
+
+**Phase A - Foundation (do first)**
+- A0 Initial git commit and backup of the Supabase schema.
+- A1 Confirm live migration state on staging.
+- A2 Single source of truth for permissions: `role_permissions` / custom roles table, `has_permission` extended additively, TS grants generated from the same list.
+- A3 Rich audit table plus `private.log_audit()` helper (append-only, before/after JSON, branch).
+- A4 Active-branch resolver and shared UI primitives (stat card, data table, filter bar, empty state) using existing tokens.
+- A5 Sidebar regrouping into the requested structure, showing only routes that exist.
+- A6 Cross-tenant SQL test harness extended (two orgs, cashier, inactive employee).
+
+**Phase B - Core retail:** B1 register sessions and cash movements, B2 POS upgrades (held carts, split payments, approvals), B3 sales exchanges and reversals, B4 inventory control (counts, reservations, damaged), B5 stock transfer state machine, B6 purchasing approval and partial receiving and supplier invoices, B7 suppliers page, B8 catalog extensions and CSV import, B9 orders.
+
+**Phase C - Management:** finance and expenses, reports and exports, CRM and loyalty, branch management, staff and attendance.
+
+**Phase D - Administration:** audit UI, notifications, integrations page, tax reporting additions, settings subsections, marketing and gift cards.
+
+**Phase E - Advanced:** smart inventory, offline-ready architecture (documentation and sync-safe idempotency only, no offline payments).
+
+Every migration is additive, timestamped, RLS-enabled, and written to `supabase/migrations/` but **not applied** until you approve it against staging first.

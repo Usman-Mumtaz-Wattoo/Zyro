@@ -1,0 +1,84 @@
+import { BrandLogo } from "@/components/brand-logo";
+import Link from "next/link";
+import Image from "next/image";
+import type { ReactNode } from "react";
+import { ArrowDown, ArrowRight, Barcode, Check, RefreshCw, BarChart3, Boxes, CreditCard, Layers3, Store } from "lucide-react";
+import { AuthThemeToggle } from "@/components/auth-theme-toggle";
+import { getSupabaseConfig } from "@/lib/supabase/config";
+import { BranchMap, HeroMotion, ScrollStory } from "./landing-interactions";
+import { InvitationBridge } from "@/features/platform/invitation-bridge";
+import styles from "./landing.module.css";
+import { SiteFooter } from "@/features/site/site-chrome";
+import { publishedPricing } from "@/features/subscriptions/public-pricing";
+import { PricingCards } from "@/features/subscriptions/pricing-cards";
+
+export const dynamic = "force-dynamic";
+
+function Actions({ configured, showStatus = false }: { configured: boolean; showStatus?: boolean }) {
+  return <div className={styles.actions}>
+    {configured ? <Link className={styles.primary} href="/register">Get started <ArrowRight size={18} /></Link> : showStatus && <span role="status">Workspace registration is currently unavailable.</span>}
+    <Link className={styles.secondary} href="/login">Sign in</Link>
+  </div>;
+}
+
+function Chapter({ id, label, title, copy, children }: { id: string; label: string; title: string; copy: string; children: ReactNode }) {
+  return <section data-scene id={id} className={styles.chapter} aria-labelledby={id + "-title"}>
+    <div className={styles.stage}><div className={styles.narrative}>
+      <span className={styles.kicker}>{label}</span><h2 id={id + "-title"}>{title}</h2><p>{copy}</p>
+    </div><div className={styles.exhibit}>{children}</div></div>
+  </section>;
+}
+
+export default async function Home() {
+  const configured = Boolean(getSupabaseConfig());
+  const pricing = await publishedPricing();
+  return <div className={styles.page} id="top"><InvitationBridge fromHome />
+    <a className={styles.skip} href="#tour">Skip to the workspace overview</a>
+    <header className={styles.header}>
+      <Link href="/" className={styles.brand}><BrandLogo onDark /></Link>
+      <nav aria-label="Main navigation"><Link className={styles.navOptional} href="/product-tour">Product tour</Link><Link href="/about">About</Link><Link href="/contact">Contact</Link><Link href="/login">Sign in</Link><AuthThemeToggle /></nav>
+    </header>
+    <main><ScrollStory>
+      <section data-scene className={styles.hero}><div className={styles.heroStage}>
+        <div className={styles.heroArt}><HeroMotion>
+          <div className={styles.heroDrift}><Image src="/landing/counter.webp" alt="" fill sizes="(max-width: 760px) 150vw, 100vw" preload /></div>
+          <div className={styles.heroShine} aria-hidden="true" />
+          <div className={styles.floaters} aria-hidden="true">
+            <div className={`${styles.floatCard} ${styles.floatSale}`}><span className={styles.floatIcon}><Check size={16} /></span><div><small>Sale complete</small><strong>Rs 2,450</strong></div></div>
+            <div className={`${styles.floatCard} ${styles.floatSync}`}><span className={styles.floatIcon}><RefreshCw size={16} /></span><div><small>Stock synced</small><strong>3 branches</strong></div></div>
+            <div className={`${styles.floatCard} ${styles.floatChart}`}><div><small>Today&apos;s sales</small><strong>+18%</strong></div><span className={styles.miniBars}><i /><i /><i /><i /><i /><i /></span></div>
+          </div>
+        </HeroMotion></div><div className={styles.shade} />
+        <div className={styles.heroCopy}><span className={styles.kicker}>ZYRO · Retail point of sale</span>
+          <h1>Your shop,<br /><em>in sync.</em></h1>
+          <p>From the first barcode to the last receipt. Sales, stock and branches in one workspace.</p>
+          <Actions configured={configured} showStatus />
+        </div>
+        <a href="#tour" className={styles.scrollLink}><ArrowDown size={17} /> Explore the counter</a>
+      </div></section>
+      <Chapter id="tour" label="The workspace" title="A clear view of the counter." copy="Move between your catalog, checkout and sales history from one workspace. Each teammate sees the tools their role gives them.">
+        <div className={styles.console}><div className={styles.consoleBar}><BrandLogo onDark /></div>
+          <div className={styles.consoleBody}><span className={styles.kicker}>Workspace preview</span><strong>New sale</strong>
+          <div className={styles.tiles}><div><Barcode />Product catalog</div><div><CreditCard />Checkout</div><div><Layers3 />Sales history</div></div></div>
+        </div>
+      </Chapter>
+      <Chapter id="inventory" label="Inventory management" title="Every unit accounted for." copy="Receive a delivery, move stock between branches and trace each adjustment back to its reason.">
+        <div className={styles.inventory} aria-label="Illustration of stock moving from receiving to the shelf"><div className={styles.shelfLine} />
+          {["Received", "In stock", "On shelf"].map((label,i)=><div key={label} className={styles.pack}><Boxes size={25} /><strong>{label}</strong><span className={styles.barcode} aria-hidden="true" /><small>STOCK / 00{i+1}</small></div>)}
+        </div>
+      </Chapter>
+      <Chapter id="checkout" label="Sales and checkout" title="From scan to receipt." copy="Scan the item, take cash or card, then print the finalized invoice. The sale stays in history for the next time you need it.">
+        <div className={styles.checkout}><div className={styles.machine}><Barcode size={40}/><span className={styles.beam}/><strong>Checkout</strong><div className={styles.keypad}/></div>
+        <div className={styles.paper}><Store size={22}/><strong>Customer receipt</strong><small>Sale completed</small><hr/><span>Subtotal</span><span>Tax</span><b>Total paid</b><span className={styles.barcode}/></div></div>
+      </Chapter>
+      <Chapter id="reports" label="Analytics and reports" title="See what the day brings." copy="Review recorded sales and branch activity. Open the saved invoice when you want to look closer at a transaction.">
+        <div className={styles.report}><div className={styles.consoleBar}><BarChart3 size={19}/>Sales overview <small>Illustration</small></div>
+        <div className={styles.chart} aria-hidden="true">{[28,44,37,65,54,79,94].map(height=><i key={height} style={{height:height+"%"}}/>)}</div>
+        <div className={styles.chartFoot}><span>Opening</span><span>Close of day</span></div></div>
+      </Chapter>
+      <Chapter id="branches" label="Multi-branch management" title="One business. Many counters." copy="Assign people to the branches they run. Select a location in the illustration to explore how owner, manager and cashier access works."><BranchMap/></Chapter>
+      {pricing.plans.length ? <PricingCards plans={pricing.plans} configured={configured}/> : <section id="pricing" className={styles.final} aria-label="Plans and pricing"><h2>Plans &amp; pricing</h2><p>{pricing.error ? "Pricing is temporarily unavailable. Please try again later." : "Subscription plans are being prepared. Sign in to view your business account."}</p></section>}
+      <section className={styles.final}><Store size={36}/><h2>Open your<br/><em>counter.</em></h2><p>Create your account, add a branch and bring your first products onto the shelf.</p><Actions configured={configured}/></section>
+    </ScrollStory></main><SiteFooter configured={configured} />
+  </div>;
+}
