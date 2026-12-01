@@ -33,6 +33,7 @@ Date: 2026-12-02. Nothing in the app or database was changed to produce this doc
 
 - **Inventory Control (module 9)** — migration `20261202100400_inventory_control.sql` (not applied): `stock_counts`/`stock_count_lines`, RPCs `inventory_overview`, `start/save/apply/cancel_stock_count`, `stock_count_detail`. Counts apply variance relative to the start snapshot through `adjust_stock` (idempotent, audited). Products never stocked at a branch show as 0 / out of stock. UI: `/workspace/inventory`, `/workspace/inventory/counts/[id]`. Tests: `modules.test.mjs` (42 checks).
 - **Suppliers (module 10)** — migration `20261202100500_suppliers.sql` (not applied): profile columns (contact, NTN, terms, notes), `update_supplier` (edit/deactivate, duplicate-name and validation checks, audited), `supplier_directory` (purchasing totals, branch-scoped). UI: `/workspace/suppliers`. `save_supplier` left unchanged. Tests: modules.test.mjs (53 checks).
+- **Finance & Expenses (module 11)** — migration `20261202100600_finance_expenses.sql` (not applied): new delegable permission `finance.write` (OWNER, MANAGER, ACCOUNTANT; existing grants unchanged, drift test extended), `expense_categories`, immutable `expenses` ledger (void with reason; idempotent `record_expense`), `expense_list`, `finance_summary` (sales, tax, refunds, expenses; net-before-COGS only with profits.view). UI `/workspace/finance`; nav group "Business Management" introduced. Tests: modules.test.mjs (71 checks).
 
 ## 1. What the audit found
 

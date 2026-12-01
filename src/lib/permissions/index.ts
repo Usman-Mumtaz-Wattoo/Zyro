@@ -7,16 +7,16 @@ export const templateRoles = ["SUPERVISOR", "PURCHASING_OFFICER"] as const;
 export type BuiltInRoleKey = Role | typeof templateRoles[number];
 export const permissionKeys = [
   "pos.sell", "sales.read", "sales.refund", "catalog.write", "inventory.write", "reports.read",
-  "profits.view", "audit.read", "staff.invite", "staff.write", "settings.write", "tax.write",
+  "profits.view", "audit.read", "staff.invite", "staff.write", "settings.write", "tax.write", "finance.write",
 ] as const;
 export type Permission = typeof permissionKeys[number];
 
 export const builtInGrants: Readonly<Record<BuiltInRoleKey, readonly Permission[]>> = {
-  OWNER: ["pos.sell", "sales.read", "sales.refund", "catalog.write", "inventory.write", "reports.read", "staff.write", "staff.invite", "settings.write", "tax.write", "audit.read", "profits.view"],
-  MANAGER: ["pos.sell", "sales.read", "sales.refund", "catalog.write", "inventory.write", "reports.read", "tax.write", "staff.invite", "profits.view"],
+  OWNER: ["pos.sell", "sales.read", "sales.refund", "catalog.write", "inventory.write", "reports.read", "staff.write", "staff.invite", "settings.write", "tax.write", "audit.read", "profits.view", "finance.write"],
+  MANAGER: ["pos.sell", "sales.read", "sales.refund", "catalog.write", "inventory.write", "reports.read", "tax.write", "staff.invite", "profits.view", "finance.write"],
   CASHIER: ["pos.sell", "sales.read"],
   INVENTORY_MANAGER: ["catalog.write", "inventory.write", "profits.view"],
-  ACCOUNTANT: ["sales.read", "reports.read", "profits.view"],
+  ACCOUNTANT: ["sales.read", "reports.read", "profits.view", "finance.write"],
   SUPERVISOR: ["pos.sell", "sales.read", "sales.refund", "reports.read"],
   PURCHASING_OFFICER: ["inventory.write", "profits.view"],
 };

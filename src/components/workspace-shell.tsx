@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   Boxes,
+  Wallet,
   Store,
   ChevronDown,
   LayoutDashboard,
@@ -64,6 +65,9 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     { label: "Purchasing", href: "/workspace/purchasing", icon: Truck, permission: "inventory.write" },
     { label: "Stock Transfers", href: "/workspace/transfers", icon: ArrowLeftRight, permission: "inventory.write" },
   ] },
+  { label: "Business Management", items: [
+    { label: "Finance & Expenses", href: "/workspace/finance", icon: Wallet, permission: ["finance.write", "reports.read"] },
+  ] },
   { label: "Administration", items: [
     { label: "Team Access", href: "/workspace/staff", icon: ShieldCheck, permission: "staff.invite" },
     { label: "Activity & Audit Logs", href: "/workspace/audit", icon: ScrollText, permission: "audit.read" },
@@ -88,6 +92,7 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/settings/tax-configuration", "Tax Configuration"],
   ["/workspace/staff", "Team Access"],
   ["/workspace/inventory", "Inventory Control"],
+  ["/workspace/finance", "Finance & Expenses"],
   ["/workspace/suppliers", "Suppliers"],
   ["/workspace/audit", "Activity & Audit Logs"],
   ["/workspace", "Dashboard"],

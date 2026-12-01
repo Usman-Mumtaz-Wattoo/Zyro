@@ -6,16 +6,20 @@ import { pickBranch } from "../../src/lib/branch-select.ts";
 
 const sql = fs.readFileSync(new URL("../../supabase/migrations/20261202100000_permission_architecture.sql", import.meta.url), "utf8");
 
+// Later migrations may add permissions additively; each is listed here so the drift check covers it.
+const extension = fs.readFileSync(new URL("../../supabase/migrations/20261202100600_finance_expenses.sql", import.meta.url), "utf8");
+const extensionBlock = extension.slice(0, extension.indexOf("create table public.expense_categories"));
+
 test("SQL permission catalog and TypeScript keys cannot drift", () => {
   const block = sql.slice(sql.indexOf("insert into public.permission_catalog"), sql.indexOf("-- Built-in roles."));
-  const keys = [...block.matchAll(/^ \('([a-z.]+_?[a-z]*)','/gm)].map(m => m[1]).sort();
+  const keys = [...(block + extensionBlock).matchAll(/^ \('([a-z.]+_?[a-z]*)','/gm)].map(m => m[1]).sort();
   assert.deepEqual(keys, [...permissionKeys].sort());
 });
 
 test("SQL built-in role grants and TypeScript grants cannot drift", () => {
   const block = sql.slice(sql.indexOf("insert into private.system_role_permissions"), sql.indexOf("create table public.organization_roles"));
   const seeded: Record<string, string[]> = {};
-  for (const m of block.matchAll(/\('([A-Z_]+)','([a-z.]+_?[a-z]*)'\)/g)) (seeded[m[1]] ??= []).push(m[2]);
+  for (const m of (block + extensionBlock).matchAll(/\('([A-Z_]+)','([a-z.]+_?[a-z]*)'\)/g)) (seeded[m[1]] ??= []).push(m[2]);
   assert.deepEqual(Object.keys(seeded).sort(), Object.keys(builtInGrants).sort());
   for (const role of Object.keys(builtInGrants)) assert.deepEqual([...seeded[role]].sort(), [...builtInGrants[role as keyof typeof builtInGrants]].sort(), role);
 });
