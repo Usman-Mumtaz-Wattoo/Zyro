@@ -120,3 +120,8 @@ Date: 2026-12-02. Nothing in the app or database was changed to produce this doc
 **Phase E - Advanced:** smart inventory, offline-ready architecture (documentation and sync-safe idempotency only, no offline payments).
 
 Every migration is additive, timestamped, RLS-enabled, and written to `supabase/migrations/` but **not applied** until you approve it against staging first.
+
+## Final verification (2026-12-02)
+- `tsc --noEmit` and `eslint src tests`: clean. `npm run test:foundation`: 23 pass, 0 fail. SQL harness `modules`: 215 checks pass.
+- `npm run build` could not run in the VM (Windows node_modules, no SWC binary for linux, no network). Run `npm run build` on your machine before deploying.
+- Apply all 17 migrations (20261202100000 … 20261203100600, in filename order) to the main project BEFORE deploying this code. None has been applied.
