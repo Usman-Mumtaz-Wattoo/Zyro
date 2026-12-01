@@ -148,10 +148,10 @@ button:disabled { cursor: not-allowed; opacity: .58; }
 .sidebar-backdrop { display: none; }
 
 /* Page layout and reusable surfaces */
-.workspace { width: min(100%, 1480px); margin: 0 auto; padding: 28px 32px 48px; }
+.workspace { width: min(100%, 1480px); margin: 0 auto; padding: 20px 24px 40px; }
 .workspace > .eyebrow { display: inline-flex; margin: 0 0 12px; color: var(--accent); font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
 .workspace > header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 0 0 22px; }
-.workspace h1 { margin: 0; color: var(--text); font-size: clamp(24px, 2.2vw, 30px); font-weight: 720; letter-spacing: -.04em; line-height: 1.2; }
+.workspace h1 { margin: 0; color: var(--text); font-size: clamp(18px, 1.6vw, 22px); font-weight: 700; letter-spacing: -.04em; line-height: 1.2; }
 .workspace > header p, .workspace > p.muted { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
 .workspace h2 { margin: 0 0 14px; color: var(--text); font-size: 15px; font-weight: 680; letter-spacing: -.015em; }
 .workspace h3 { color: var(--text); font-size: 13px; font-weight: 680; }
@@ -238,12 +238,12 @@ textarea { min-height: 88px; resize: vertical; }
 .dashboard-heading p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
 .dashboard-period { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 10px; }
 .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-.metric-card { position: relative; min-height: 114px; display: flex; flex-direction: column; justify-content: space-between; padding: 16px 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.metric-card { position: relative; min-height: 92px; display: flex; flex-direction: column; justify-content: space-between; padding: 16px 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow-sm); }
 .metric-card:after { position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent); content: ""; }
 .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .metric-icon { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
 .metric-card span { color: var(--muted); font-size: 11px; font-weight: 550; }
-.metric-card strong { color: var(--text); font-size: 27px; font-weight: 730; letter-spacing: -.04em; line-height: 1.1; }
+.metric-card strong { color: var(--text); font-size: 21px; font-weight: 730; letter-spacing: -.04em; line-height: 1.1; }
 .metric-card small { color: var(--muted); font-size: 10px; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(245px, .75fr); gap: 18px; align-items: start; }
 .dashboard-panel { overflow: hidden; }
@@ -278,7 +278,7 @@ td a:hover { text-decoration: underline; }
 .pos-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(330px, .8fr); align-items: start; gap: 18px; margin-top: 0; }
 .pos-products { padding: 19px; }
 .pos-title { display: flex; align-items: end; justify-content: space-between; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.pos-title h1 { margin-top: 3px; font-size: 24px; }
+.pos-title h1 { margin-top: 3px; font-size: 20px; }
 .branch-select { display: grid; min-width: 185px; gap: 4px; color: var(--muted); font-size: 10px; font-weight: 650; }
 .search-field { display: grid; gap: 6px; margin: 16px 0; color: var(--muted); font-size: 10px; font-weight: 650; }
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 10px; }

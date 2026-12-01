@@ -125,3 +125,6 @@ Every migration is additive, timestamped, RLS-enabled, and written to `supabase/
 - `tsc --noEmit` and `eslint src tests`: clean. `npm run test:foundation`: 23 pass, 0 fail. SQL harness `modules`: 215 checks pass.
 - `npm run build` could not run in the VM (Windows node_modules, no SWC binary for linux, no network). Run `npm run build` on your machine before deploying.
 - Apply all 17 migrations (20261202100000 … 20261203100600, in filename order) to the main project BEFORE deploying this code. All 17 were applied to the main project (POS-SaaS-V2) on 2026-12-02 via `supabase db push`; `migration list --remote` shows 55/55 in sync.
+
+## Dashboard scale pass (2026-12-02)
+- The main dashboard (`dashboard.module.css`, `analytics.module.css`, chart) used 36-54px headings, 50px padding and hard-coded dark gradients. Rewritten with the shared tokens at the app's 11-13px scale (page titles 18-22px, compact cards/controls); chart and cards now follow light/dark themes. Global page padding 28/32 -> 20/24, page h1 and metric cards reduced. No CSS zoom/transform used. Not yet visually verified in a browser (no browser reachable from the build VM).
