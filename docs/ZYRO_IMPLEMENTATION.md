@@ -128,3 +128,8 @@ Every migration is additive, timestamped, RLS-enabled, and written to `supabase/
 
 ## Dashboard scale pass (2026-12-02)
 - The main dashboard (`dashboard.module.css`, `analytics.module.css`, chart) used 36-54px headings, 50px padding and hard-coded dark gradients. Rewritten with the shared tokens at the app's 11-13px scale (page titles 18-22px, compact cards/controls); chart and cards now follow light/dark themes. Global page padding 28/32 -> 20/24, page h1 and metric cards reduced. No CSS zoom/transform used. Not yet visually verified in a browser (no browser reachable from the build VM).
+
+## Dashboard insights (2026-12-02)
+- Migration `20261203100700_dashboard_insights.sql` (NOT yet applied): `dashboard_insights(org, branch, category, from, to)` — read-only, needs `sales.read`, branch-scoped. Returns period sales/orders vs the previous equal period, daily series, branch comparison, category and top-product mix, payment mix, refunds. Estimated gross profit (item revenue minus current `product_costs`) only for callers who may see costs; it is an estimate because sale lines do not snapshot unit cost.
+- UI: `src/features/dashboard/insights-panel.tsx` (period/branch/category filters via URL, KPI strip with deltas, sales trend, branch comparison, top products, category and payment mix). Renders nothing if the function is not yet deployed. Today's KPI tiles (`.metric-grid`) now use a dense auto-fill grid instead of two giant columns.
+- Harness: 9 new checks (range limit, tenant isolation, permission, category validation, cost visibility).

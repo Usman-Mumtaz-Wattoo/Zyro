@@ -500,5 +500,21 @@ await as(p.ownerB);
 await denied("select public.report_tax($1,null,$2::date,$2::date)", [orgA, today], "other business denied", "42501");
 await as(p.owner);
 await denied("select public.report_tax($1,null,$2::date - 500,$2::date)", [orgA, today], "range limited to a year", "22023");
+
+// ---- Dashboard insights ----
+await as(p.owner);
+const di = (await one("select public.dashboard_insights($1,null,null,$2::date - 6,$2::date) as r", [orgA, today])).r;
+check(Array.isArray(di.by_day) && di.by_day.length === 7, "insights: 7 daily buckets");
+check(di.cost_visible === true && di.estimated_gross_profit_minor !== undefined, "insights: owner sees estimated gross profit");
+check(Array.isArray(di.by_payment), "insights: payment mix present");
+check(Array.isArray(di.by_branch) && di.by_branch.length >= 1, "insights: branch comparison present");
+const dCat = (await one("select public.dashboard_insights($1,$2,null,$3::date,$3::date) as r", [orgA, branchA, today])).r;
+check(Number(dCat.sales_minor) >= 0 && Array.isArray(dCat.top_products), "insights: branch filter works");
+await denied("select public.dashboard_insights($1,null,null,$2::date - 200,$2::date)", [orgA, today], "insights range limited", "22023");
+await denied("select public.dashboard_insights($1,null,gen_random_uuid(),$2::date,$2::date)", [orgA, today], "insights unknown category", "22023");
+await as(p.inv);
+await denied("select public.dashboard_insights($1,null,null,$2::date,$2::date)", [orgA, today], "inventory manager lacks sales.read", "42501");
+await as(p.owner);
+await denied("select public.dashboard_insights($1,null,null,$2::date,$2::date)", [orgB, today], "other business denied", "42501");
 await db.close();
 console.log(`modules: ${passed} checks passed`);
