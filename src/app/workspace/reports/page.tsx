@@ -4,6 +4,7 @@ import { requireWorkspace } from "@/lib/permissions/workspace";
 import { accessibleBranches } from "@/lib/branch";
 import { parseSaleDateRange } from "@/features/sales/date-filters";
 import { PageHeader } from "@/components/ui/page";
+import { runReport } from "@/features/reports/fetch";
 import { GROUPS, cell, columnsFor, isGroup, type ReportRow } from "@/features/reports/model";
 
 const isoDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
@@ -20,7 +21,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const ok = !parsed.invalidDate && !parsed.invalidOrder && parsed.from && parsed.to;
   let rows: ReportRow[] = [], failure: string | null = null;
   if (ok) {
-    const { data, error } = await client.rpc("report_sales", { p_organization_id: organizationId, p_branch_id: branch || null, p_from: parsed.from, p_to: parsed.to, p_group: group });
+    const { data, error } = await runReport(client, organizationId, group, branch || null, parsed.from as string, parsed.to as string);
     if (error) failure = error.code === "22023" ? error.message : "Unable to load the report.";
     else rows = (data ?? []) as ReportRow[];
   }

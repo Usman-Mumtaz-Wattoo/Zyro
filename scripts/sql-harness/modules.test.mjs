@@ -489,5 +489,16 @@ await as(p.ownerB);
 await denied("select public.dashboard_kpis($1)", [orgA], "other business cannot read KPIs", "42501");
 await as(p.owner);
 await denied("select public.dashboard_kpis($1,$2)", [orgB, branchA], "a foreign branch is rejected", "42501");
+
+// ---- Tax report ------------------------------------------------------------------------
+await as(p.owner);
+const tx = (await one("select public.report_tax($1,null,$2::date,$2::date) as r", [orgA, today])).r;
+check(tx.length === 1 && Number(tx[0].orders) === 4 && Number(tx[0].tax_minor) === 0 && Number(tx[0].total_minor) === 1377699, "tax report groups stored sale figures by rate without recalculating");
+await as(p.inv);
+await denied("select public.report_tax($1,null,$2::date,$2::date)", [orgA, today], "report needs reports.read", "42501");
+await as(p.ownerB);
+await denied("select public.report_tax($1,null,$2::date,$2::date)", [orgA, today], "other business denied", "42501");
+await as(p.owner);
+await denied("select public.report_tax($1,null,$2::date - 500,$2::date)", [orgA, today], "range limited to a year", "22023");
 await db.close();
 console.log(`modules: ${passed} checks passed`);

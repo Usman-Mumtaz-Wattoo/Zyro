@@ -1,5 +1,5 @@
 export type ReportRow = Record<string, string | number | null>;
-export const MONEY_KEYS = new Set(["subtotal_minor", "discount_minor", "tax_minor", "total_minor", "refunds_minor"]);
+export const MONEY_KEYS = new Set(["subtotal_minor", "discount_minor", "tax_minor", "total_minor", "refunds_minor", "taxable_minor", "invoice_charge_minor"]);
 
 /** Plain amounts for spreadsheets: rupees with two decimals and no currency text. */
 export function csvCell(row: ReportRow, key: string): string {

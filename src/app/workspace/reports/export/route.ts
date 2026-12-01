@@ -1,5 +1,6 @@
 import { requireWorkspace } from "@/lib/permissions/workspace";
 import { parseSaleDateRange } from "@/features/sales/date-filters";
+import { runReport } from "@/features/reports/fetch";
 import { GROUPS, columnsFor, csvCell, csvEscape, isGroup, type ReportRow } from "@/features/reports/model";
 
 const HEADERS = { "Cache-Control": "private, no-store" };
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   const { from, to, invalidDate, invalidOrder } = parseSaleDateRange(q.get("from") ?? undefined, q.get("to") ?? undefined);
   if (!isGroup(group) || !from || !to || invalidDate || invalidOrder) return new Response("Invalid report request", { status: 400, headers: HEADERS });
   const branch = q.get("branch");
-  const { data, error } = await client.rpc("report_sales", { p_organization_id: organizationId, p_branch_id: branch || null, p_from: from, p_to: to, p_group: group });
+  const { data, error } = await runReport(client, organizationId, group, branch || null, from, to);
   if (error) return new Response(error.code === "22023" ? error.message : "Report unavailable", { status: error.code === "42501" ? 403 : error.code === "22023" ? 400 : 500, headers: HEADERS });
   const columns = columnsFor(group);
   const lines = [columns.map(([, h]) => csvEscape(h)).join(",")];
