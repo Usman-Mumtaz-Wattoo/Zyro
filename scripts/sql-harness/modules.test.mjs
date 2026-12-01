@@ -103,5 +103,28 @@ check((await q("select action from public.audit_logs where starts_with(action,'i
 await as(p.ownerB);
 check((await q("select * from public.stock_counts")).length === 0 && (await q("select * from public.stock_count_lines")).length === 0, "RLS hides counts from other businesses");
 
-console.log(`modules: ${passed} checks passed`);
+
+// ---- Suppliers -----------------------------------------------------------------
+await as(p.owner);
+const sup1 = (await one("select public.save_supplier($1,'Alpha Traders','0300','a@x.pk','Lahore') as id", [orgA])).id;
+const sup2 = (await one("select public.save_supplier($1,'Beta Supplies',null,null,null) as id", [orgA])).id;
+await db.query("select public.update_supplier($1,$2,'Alpha Traders Ltd','0300-1','A@X.PK','Lahore','Ali','1234567-8',30,'Net 30',true)", [orgA, sup1]);
+const s1 = await one("select name,email,contact_person,payment_terms_days from public.suppliers where id=$1", [sup1]);
+check(s1.name === "Alpha Traders Ltd" && s1.email === "a@x.pk" && s1.contact_person === "Ali" && s1.payment_terms_days === 30, "supplier profile updated and email normalised");
+await denied("select public.update_supplier($1,$2,'alpha traders ltd',null,null,null,null,null,null,null,true)", [orgA, sup2], "duplicate active name rejected", "23505");
+await denied("select public.update_supplier($1,$2,'Beta',null,'not-an-email',null,null,null,null,null,true)", [orgA, sup2], "invalid email rejected", "22023");
+await denied("select public.update_supplier($1,$2,'Beta',null,null,null,null,null,400,null,true)", [orgA, sup2], "payment terms bounded", "22023");
+await as(p.cashier);
+await denied("select public.update_supplier($1,$2,'Hack',null,null,null,null,null,null,null,true)", [orgA, sup1], "cashier cannot edit suppliers", "42501");
+await denied("select public.supplier_directory($1)", [orgA], "cashier cannot list suppliers", "42501");
+await as(p.ownerB);
+await denied("select public.update_supplier($1,$2,'Hack',null,null,null,null,null,null,null,true)", [orgA, sup1], "other business cannot edit suppliers", "42501");
+await as(p.owner);
+await db.query("select public.update_supplier($1,$2,'Beta Supplies',null,null,null,null,null,null,null,false)", [orgA, sup2]);
+check((await one("select public.supplier_directory($1,null,'inactive') as d", [orgA])).d.length === 1, "inactive filter lists deactivated supplier");
+const dirAll = (await one("select public.supplier_directory($1,'alpha') as d", [orgA])).d;
+check(dirAll.length === 1 && dirAll[0].received_orders === 0 && Number(dirAll[0].received_minor) === 0, "directory search and zero totals for new supplier");
+check((await one("select public.supplier_directory($1,'%') as d", [orgA])).d.length === 0, "wildcard search is literal");
+check((await q("select action from public.audit_logs where starts_with(action,'supplier.') order by created_at,id")).map(r => r.action).join() === "supplier.created,supplier.created,supplier.updated,supplier.deactivated", "supplier changes audited");
 await db.close();
+console.log(`modules: ${passed} checks passed`);
