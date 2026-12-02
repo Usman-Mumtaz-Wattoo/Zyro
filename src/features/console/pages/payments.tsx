@@ -98,7 +98,7 @@ async function Transactions({ sp }: { sp: Params }) {
 async function GatewayTab() {
   const [status, cfg] = [safepayStatus(), await read<Gateway>("platform_gateway_status")];
   const g = cfg.data;
-  const webhook = status.siteUrl ? `${status.siteUrl}/api/billing/safepay/webhook` : null;
+  const webhook = status.siteUrl ? `${status.siteUrl}/api/webhooks/safepay` : null;
   const problems = g ? (g.events_7d.signature_invalid ?? 0) + (g.events_7d.amount_mismatch ?? 0) + (g.events_7d.needs_review ?? 0) : 0;
   const check = (ok: boolean, label: string, hint: string) => <li className={s.listItem}><span className={s.cellMain}><strong style={{ fontWeight: 500 }}>{label}</strong><span>{hint}</span></span>{ok ? <Badge tone="green" label="Ready"/> : <Badge tone="amber" label="Action needed"/>}</li>;
   return <>

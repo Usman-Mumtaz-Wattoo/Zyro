@@ -68,11 +68,14 @@ describe("CSV export", () => {
 describe("Safepay sandbox helpers", () => {
   const secret = "whsec_test_secret";
   const body = JSON.stringify({ type: "payment.succeeded", data: { tracker: { token: "track_1234abcd-5678" }, state: "PAID" } });
-  it("accepts a hex HMAC-SHA512 over the raw body or the data object", () => {
+  it("accepts only a hex HMAC-SHA512 over the exact raw body", () => {
     const raw = createHmac("sha512", secret).update(body).digest("hex");
     const data = createHmac("sha512", secret).update(JSON.stringify(JSON.parse(body).data)).digest("hex");
     expect(verifyWebhook(body, raw, secret)).toBe(true);
-    expect(verifyWebhook(body, data.toUpperCase(), secret)).toBe(true);
+    expect(verifyWebhook(body, raw.toUpperCase(), secret)).toBe(true);
+    expect(verifyWebhook(body, data, secret)).toBe(false);
+    expect(verifyWebhook(body + " ", raw, secret)).toBe(false);
+    expect(verifyWebhook(body, raw, "")).toBe(false);
   });
   it("rejects missing, malformed and forged signatures", () => {
     expect(verifyWebhook(body, null, secret)).toBe(false);

@@ -21,7 +21,7 @@ AAL2 + live Auth session.
 4. Server environment (never `NEXT_PUBLIC_`): `SAFEPAY_ENVIRONMENT=sandbox`, `SAFEPAY_SANDBOX_API_KEY`,
    `SAFEPAY_SANDBOX_SECRET_KEY`, `SAFEPAY_SANDBOX_WEBHOOK_SECRET`, `ZYRO_BILLING_INGEST_SECRET` (32+ random chars),
    `SITE_URL`. Then Control Center → Settings → Payments → **Register ingest key** and **Test connection**.
-5. In the Safepay sandbox dashboard add the webhook endpoint `SITE_URL/api/billing/safepay/webhook`.
+5. In the Safepay sandbox dashboard add the webhook endpoint `SITE_URL/api/webhooks/safepay`.
 6. Optional: schedule `select public.platform_run_billing_cycle();` (service_role) with pg_cron. Until then use
    **Subscriptions → Run billing cycle**.
 

@@ -101,16 +101,12 @@ export async function fetchTracker(config: SafepayConfig, tracker: string): Prom
   return { state: typeof t.state === "string" ? t.state : null, amountMinor, currency, environment: typeof t.environment === "string" ? t.environment : null };
 }
 
-/** Verifies X-SFPY-SIGNATURE (hex HMAC-SHA512 with the endpoint shared secret). */
+/** Verifies X-SFPY-SIGNATURE: hex HMAC-SHA512 of the exact raw body, keyed with the endpoint shared secret. */
 export function verifyWebhook(rawBody: string, signature: string | null, secret: string) {
-  if (!signature || !/^[0-9a-f]{128}$/i.test(signature.trim())) return false;
+  if (!secret || !signature || !/^[0-9a-f]{128}$/i.test(signature.trim())) return false;
   const received = Buffer.from(signature.trim().toLowerCase(), "hex");
-  const candidates: string[] = [rawBody];
-  try { const parsed = JSON.parse(rawBody) as { data?: unknown }; if (parsed && parsed.data !== undefined) candidates.push(JSON.stringify(parsed.data)); } catch { /* invalid JSON */ }
-  return candidates.some(payload => {
-    const expected = createHmac("sha512", secret).update(payload, "utf8").digest();
-    return expected.length === received.length && timingSafeEqual(expected, received);
-  });
+  const expected = createHmac("sha512", secret).update(rawBody, "utf8").digest();
+  return expected.length === received.length && timingSafeEqual(expected, received);
 }
 
 export function trackerFromWebhook(body: unknown): { tracker: string | null; type: string | null; id: string | null } {
