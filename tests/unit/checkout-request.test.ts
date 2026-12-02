@@ -11,7 +11,7 @@ vi.mock("@/features/console/safepay", () => ({
   safepayConfig: config, safepayStatus: status, createTracker: tracker, createPassport: passport,
   checkoutUrl: (p: { tracker: string; redirectUrl: string }) => `https://sandbox.example/embedded/?tracker=${p.tracker}&return=${encodeURIComponent(p.redirectUrl)}`,
 }));
-import { cancelSubscription, startCheckout, startTrial } from "../../src/features/subscriptions/checkout-actions";
+import { cancelSubscription, changePlan, startCheckout, startTrial } from "../../src/features/subscriptions/checkout-actions";
 
 const plan = "bba5a0cd-fcd0-4bb6-84b8-217d79953b76";
 const form = (extra: Record<string, string> = {}) => { const f = new FormData(); f.set("plan", plan); f.set("interval", "MONTHLY"); for (const [k, v] of Object.entries(extra)) f.set(k, v); return f; };
@@ -63,6 +63,20 @@ describe("business owner Safepay checkout", () => {
     tracker.mockRejectedValue(new Error("down"));
     expect((await startCheckout({}, form())).error).toMatch(/Nothing was charged/);
     expect(cookieDelete).not.toHaveBeenCalled();
+  });
+  it("charges an upgrade from the invoice created by the database, and schedules downgrades without paying", async () => {
+    rpc.mockImplementation(async (fn: string) => {
+      if (fn === "tenant_change_plan") return { data: { result: "pay_now", invoice_id: "invoice-up" }, error: null };
+      if (fn === "tenant_checkout_invoice") return { data: { number: "INV-UP", currency: "PKR", outstanding_minor: "123400" }, error: null };
+      return { data: "payment-1", error: null };
+    });
+    await expect(changePlan({}, form({ amount: "1" }))).rejects.toThrow(/Redirect https:\/\/sandbox\.example/);
+    expect(tracker).toHaveBeenCalledWith(expect.anything(), 123400n, "PKR", "INV-UP", "zyro-subscription");
+    expect(rpc).toHaveBeenCalledWith("tenant_change_plan", { p_org: "org-from-session", p_plan: plan, p_interval: "MONTHLY" });
+    tracker.mockClear();
+    rpc.mockImplementation(async () => ({ data: { result: "scheduled" }, error: null }));
+    await expect(changePlan({}, form())).rejects.toThrow("Redirect /workspace/billing?notice=scheduled");
+    expect(tracker).not.toHaveBeenCalled();
   });
   it("starts a trial through the eligibility-checked RPC only", async () => {
     await expect(startTrial()).rejects.toThrow("Redirect /workspace/welcome");

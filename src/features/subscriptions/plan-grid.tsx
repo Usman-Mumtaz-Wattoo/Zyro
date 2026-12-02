@@ -3,18 +3,18 @@ import { useActionState, useState } from "react";
 import { Check } from "lucide-react";
 import type { BillingPlan, BillingSubscription } from "./billing-model";
 import { billingPrice, displayLabel, planAction, yearlySavings } from "./billing-model";
-import { startCheckout, startTrial, type CheckoutState } from "./checkout-actions";
+import { changePlan, startCheckout, startTrial, type CheckoutState } from "./checkout-actions";
 import { company } from "@/features/site/company";
 import styles from "./billing-ui.module.css";
 
 const unlimited = ["branches", "staff", "products"];
 const featureText = (f: BillingPlan["plan_features"][number]) => `${displayLabel(f.feature)}${f.limit_value !== null ? ` — up to ${f.limit_value}` : unlimited.includes(f.feature) ? " — unlimited" : ""}`;
 
-function SubscribeForm({ planId, interval, label, disabled }: { planId: string; interval: "MONTHLY" | "YEARLY"; label: string; disabled: boolean }) {
-  const [state, action, pending] = useActionState<CheckoutState, FormData>(startCheckout, {});
+function SubscribeForm({ planId, interval, label, change }: { planId: string; interval: "MONTHLY" | "YEARLY"; label: string; change: boolean }) {
+  const [state, action, pending] = useActionState<CheckoutState, FormData>(change ? changePlan : startCheckout, {});
   return <form action={action} className={styles.cta}>
     <input type="hidden" name="plan" value={planId} /><input type="hidden" name="interval" value={interval} />
-    <button className="button" type="submit" disabled={disabled || pending}>{pending ? "Opening Safepay…" : label}</button>
+    <button className="button" type="submit" disabled={pending}>{pending ? "Working…" : label}</button>
     {state.error && <p role="alert" className={styles.error}>{state.error}</p>}
   </form>;
 }
@@ -43,8 +43,8 @@ export function PlanGrid({ plans, subscription, trialEligible, trialDays, intent
         <p className={styles.saving}>{interval === "YEARLY" ? (saved > 0 ? `Save ${billingPrice(saved, plan.currency)} compared with 12 monthly payments` : "Billed once a year") : (saved > 0 ? `Yearly billing saves ${billingPrice(saved, plan.currency)}` : "Billed every month")}</p>
         <ul>{plan.plan_features.filter(f => f.enabled).map(f => <li key={f.feature}><Check size={15} aria-hidden="true" />{featureText(f)}</li>)}</ul>
         <div className={styles.actions}>
-          {action.kind === "subscribe" && <SubscribeForm planId={plan.id} interval={interval} label={action.label} disabled={false} />}
-          {action.kind === "current" && <button className="button secondary" type="button" disabled>{action.label}</button>}
+          {(action.kind === "subscribe" || action.kind === "change") && <SubscribeForm planId={plan.id} interval={interval} label={action.label} change={action.kind === "change"} />}
+          {(action.kind === "current" || action.kind === "scheduled") && <button className="button secondary" type="button" disabled>{action.label}</button>}
           {action.kind === "contact" && <a className="button secondary" href={`mailto:${company.email}?subject=${encodeURIComponent("Change my ZYRO plan")}`}>{action.label}</a>}
           {plan.code === "starter" && trialEligible && trialDays && <form action={startTrial}><button className="button secondary" type="submit">Start {trialDays}-day free trial</button></form>}
         </div>

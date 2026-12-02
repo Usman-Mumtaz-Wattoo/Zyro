@@ -30,7 +30,12 @@ export async function startCheckout(_state: CheckoutState, form: FormData): Prom
   if (status.liveRequested || !config || !status.siteUrl) return { error: "Online payment is not available yet. Please contact ZYRO to subscribe." };
   const created = await client.rpc("request_subscription_checkout", { p_org: organizationId, p_plan: data.data.plan, p_interval: data.data.interval });
   if (created.error) { console.error(`Subscription checkout request failed: code=${created.error.code ?? "unknown"}`); return { error: invoiceMessage(created.error.message) }; }
-  const invoiceId = String(created.data);
+  return openSafepay(client, organizationId, String(created.data), status.siteUrl, config);
+}
+
+type Client = Awaited<ReturnType<typeof requireWorkspace>>["client"];
+/** Opens Safepay hosted checkout for an open invoice of this business. Redirects on success. */
+async function openSafepay(client: Client, organizationId: string, invoiceId: string, siteUrl: string, config: NonNullable<ReturnType<typeof safepayConfig>>): Promise<CheckoutState> {
   const open = await client.rpc("tenant_checkout_invoice", { p_org: organizationId, p_invoice: invoiceId });
   const invoice = open.data as { number?: string; currency?: string; outstanding_minor?: string } | null;
   if (open.error || !invoice?.number || !invoice.currency || !invoice.outstanding_minor) return { error: "This invoice is not open for payment." };
@@ -40,7 +45,7 @@ export async function startCheckout(_state: CheckoutState, form: FormData): Prom
     const started = await client.rpc("tenant_start_gateway_payment", { p_org: organizationId, p_invoice: invoiceId, p_tracker: tracker });
     if (started.error) { console.error(`Gateway payment record failed: code=${started.error.code ?? "unknown"}`); return { error: "We couldn't record your payment session. Please try again." }; }
     const tbt = await createPassport(config);
-    const back = `${status.siteUrl}/api/billing/safepay/return?invoice=${invoiceId}&ctx=tenant`;
+    const back = `${siteUrl}/api/billing/safepay/return?invoice=${invoiceId}&ctx=tenant`;
     target = checkoutUrl({ tracker, tbt, redirectUrl: back, cancelUrl: `${back}&cancelled=1` });
   } catch (error) {
     console.error(`Safepay session failed: ${(error as Error).message}`);
@@ -48,6 +53,40 @@ export async function startCheckout(_state: CheckoutState, form: FormData): Prom
   }
   (await cookies()).delete("zyro_pricing_intent");
   redirect(target);
+}
+
+function changeMessage(message?: string) {
+  if (message?.includes("Reduce it first")) return message.replace(/^.*?(Your business has)/, "$1");
+  if (message?.includes("already your current plan")) return "This is already your current plan.";
+  if (message?.includes("being confirmed")) return "A payment for an earlier upgrade is still being confirmed. Check your payment status first.";
+  if (message?.includes("Contact ZYRO")) return "Your subscription is set to end. Contact ZYRO to change it.";
+  return "We couldn't change your plan. Please try again or contact ZYRO.";
+}
+
+/** Upgrade (pay the prorated difference now) or schedule a downgrade / billing-period switch for renewal. */
+export async function changePlan(_state: CheckoutState, form: FormData): Promise<CheckoutState> {
+  const { client, organizationId, role } = await requireWorkspace();
+  if (role !== "OWNER") return { error: "Only the business owner can change the plan." };
+  const data = input.safeParse(Object.fromEntries(form));
+  if (!data.success) return { error: "Select a valid plan and billing period." };
+  const changed = await client.rpc("tenant_change_plan", { p_org: organizationId, p_plan: data.data.plan, p_interval: data.data.interval });
+  if (changed.error) { console.error(`Plan change failed: code=${changed.error.code ?? "unknown"}`); return { error: changeMessage(changed.error.message) }; }
+  const result = changed.data as { result?: string; invoice_id?: string } | null;
+  if (result?.result === "pay_now" && result.invoice_id) {
+    const status = safepayStatus(), config = safepayConfig();
+    if (status.liveRequested || !config || !status.siteUrl) return { error: "Online payment is not available yet. Please contact ZYRO to upgrade." };
+    return openSafepay(client, organizationId, result.invoice_id, status.siteUrl, config);
+  }
+  revalidatePath("/workspace", "layout");
+  redirect("/workspace/billing?notice=scheduled");
+}
+
+export async function cancelScheduledChange() {
+  const { client, organizationId, role } = await requireWorkspace();
+  if (role !== "OWNER") redirect("/workspace");
+  await client.rpc("tenant_cancel_scheduled_change", { p_org: organizationId });
+  revalidatePath("/workspace", "layout");
+  redirect("/workspace/billing");
 }
 
 export async function startTrial() {

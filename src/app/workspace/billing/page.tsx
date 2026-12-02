@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { readBilling } from "@/features/subscriptions/billing-read";
 import { billingPrice, capacity, deadlinePassed, displayLabel, subscriptionGuidance, type BillingSubscription } from "@/features/subscriptions/billing-model";
 import { remainingTrialDays } from "@/features/subscriptions/model";
-import { cancelSubscription, refreshPayments } from "@/features/subscriptions/checkout-actions";
+import { cancelScheduledChange, cancelSubscription, refreshPayments } from "@/features/subscriptions/checkout-actions";
 import { pricingIntent } from "@/features/subscriptions/pricing-intent";
 import { PlanGrid } from "@/features/subscriptions/plan-grid";
 import styles from "@/features/subscriptions/billing-ui.module.css";
@@ -31,6 +31,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     <header className={styles.head}><span className="eyebrow">BILLING</span><h1>Billing &amp; subscription</h1><p>Your plan, payments and invoices for this business.</p></header>
     {notice === "refreshed" && <p role="status" className={styles.callout}>Payment status refreshed from Safepay.</p>}
     {billing.payments.some(p => ["PENDING", "PROCESSING"].includes(p.status)) && <form action={refreshPayments} className={styles.callout}><p>A payment is waiting for confirmation from Safepay. If you already paid, check it now.</p><button className="button secondary" type="submit">Check payment status</button></form>}
+    {notice === "scheduled" && <p role="status" className={styles.callout}>Your plan change is scheduled for your next renewal. Nothing is charged today.</p>}
     {notice === "trial-unavailable" && <p role="status" className={styles.callout}>A free trial is not available for this business. Choose a plan below to subscribe.</p>}
 
     <section className={styles.card} aria-labelledby="current">
@@ -47,6 +48,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </dl>
         <div className={styles.limits}>{(["branches", "staff", "products"] as const).map(key => { const metric = capacity(billing.usage[key], feature(key)); return <div className={styles.limit} key={key}><small>{displayLabel(key)}</small><strong>{billing.usage[key] ?? "—"}</strong><small>{metric.label}</small>{metric.percent !== null && <progress max={100} value={metric.percent} aria-label={`${key} capacity used`} />}</div>; })}</div>
       </>}
+      {current?.pending_plan_id && current.period_end && (() => { const next = billing.plans.find(p => p.id === current.pending_plan_id); return <form action={cancelScheduledChange} className={styles.callout}><p><strong>Scheduled change:</strong> {next?.name ?? "A new plan"} ({intervalName(current.pending_interval ?? current.billing_interval)}) starts on {date(current.period_end)}. Nothing is charged until then.</p><button className="button secondary" type="submit">Cancel scheduled change</button></form>; })()}
       {open && openPlan && <div className={styles.callout}><p><strong>Invoice {open.number}</strong> for {openPlan.name} ({intervalName(open.billing_interval)}) · {billingPrice(Number(open.total_minor) - Number(open.amount_paid_minor), open.currency)} is waiting for payment. Choose that plan below to pay with Safepay.</p></div>}
     </section>
 
@@ -70,7 +72,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     </section>
 
     {current && ["TRIALING", "ACTIVE", "PAST_DUE", "PAUSED"].includes(current.status) && <section className={`${styles.card} ${styles.manage}`} aria-labelledby="manage"><h2 id="manage" style={{ margin: 0, fontSize: 18 }}>Manage subscription</h2>
-      <p className={styles.muted} style={{ margin: 0 }}>Plan or billing-period changes on an active subscription are handled by ZYRO. You can cancel at any time.</p>
+      <p className={styles.muted} style={{ margin: 0 }}>Upgrades are charged now (prorated). Downgrades and monthly/yearly switches take effect at your next renewal. You can cancel at any time.</p>
       <details><summary>Cancel subscription</summary><form action={cancelSubscription}><p className={styles.muted} style={{ margin: 0 }}>Cancellation takes effect immediately. Sales, receipts and refunds stay available. Paid invoices are not refunded automatically.</p>
         <label><input type="checkbox" name="confirm" required /> I understand that access to restricted features ends immediately.</label><button className="button" type="submit">Cancel subscription</button></form></details>
     </section>}

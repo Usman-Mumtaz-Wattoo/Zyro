@@ -1,7 +1,7 @@
 import type { Status } from "./model";
 export type PlanFeature = { feature: string; enabled: boolean; limit_value: number | null };
 export type BillingPlan = { id: string; code: string | null; name: string; description: string; active: boolean; visibility: "PUBLIC" | "HIDDEN"; archived_at: string | null; plan_type: "FREE" | "PAID"; currency: string; monthly_price_minor: number | string | null; yearly_price_minor: number | string | null; plan_features: PlanFeature[] };
-export type BillingSubscription = { organization_id: string; status: Status; billing_interval: "FREE" | "MONTHLY" | "YEARLY"; trial_start: string | null; trial_end: string | null; period_start: string | null; period_end: string | null; renewal_at: string | null; cancelled_at: string | null; subscription_plans: BillingPlan | null };
+export type BillingSubscription = { organization_id: string; status: Status; billing_interval: "FREE" | "MONTHLY" | "YEARLY"; trial_start: string | null; trial_end: string | null; period_start: string | null; period_end: string | null; renewal_at: string | null; cancelled_at: string | null; price_minor?: number | string | null; pending_plan_id?: string | null; pending_interval?: string | null; subscription_plans: BillingPlan | null };
 export type BillingEvent = { id: number | string; organization_id: string; event: string; previous_status: string | null; status: string; created_at: string };
 export type BillingPayment = { id: string; date: string; reference: string | null; invoice_number: string | null; plan: string | null; billing_interval: string | null; amount_minor: number | string; currency: string; status: string; provider: string; failure_reason: string | null };
 export const statusGuidance: Record<Status, string> = {
@@ -50,13 +50,24 @@ export function displayLabel(value: string) {
   return value.toLowerCase().replaceAll("_", " ").replace(/^./, letter => letter.toUpperCase());
 }
 
-export type PlanAction = { kind: "current" | "subscribe" | "contact"; label: string; note: string };
+export type PlanAction = { kind: "current" | "scheduled" | "subscribe" | "change" | "contact"; label: string; note: string };
+const shortDate = (value: string) => new Intl.DateTimeFormat("en-PK", { dateStyle: "medium", timeZone: "Asia/Karachi" }).format(new Date(value));
 /** What a plan card may offer for the business's current subscription. The database still enforces every rule. */
-export function planAction(sub: BillingSubscription | null, plan: Pick<BillingPlan, "id">, interval: "MONTHLY" | "YEARLY", now = Date.now()): PlanAction {
+export function planAction(sub: BillingSubscription | null, plan: Pick<BillingPlan, "id" | "monthly_price_minor" | "yearly_price_minor">, interval: "MONTHLY" | "YEARLY", now = Date.now()): PlanAction {
   const paidActive = Boolean(sub && sub.status === "ACTIVE" && sub.billing_interval !== "FREE" && sub.period_end && Date.parse(sub.period_end) > now);
   if (sub && paidActive) {
     if (sub.subscription_plans?.id === plan.id && sub.billing_interval === interval) return { kind: "current", label: "Current plan", note: "Your subscription is active." };
-    return { kind: "contact", label: "Contact ZYRO to change", note: "Plan and billing changes on an active subscription are handled by ZYRO so billing stays accurate." };
+    if (sub.pending_plan_id === plan.id && sub.pending_interval === interval) return { kind: "scheduled", label: "Scheduled", note: `Starts at your next renewal on ${shortDate(sub.period_end!)}.` };
+    const end = shortDate(sub.period_end!);
+    const current = sub.subscription_plans;
+    const currentPrice = Number(sub.price_minor ?? (sub.billing_interval === "YEARLY" ? current?.yearly_price_minor : current?.monthly_price_minor));
+    const targetPrice = Number(interval === "YEARLY" ? plan.yearly_price_minor : plan.monthly_price_minor);
+    if (interval !== sub.billing_interval) {
+      const same = sub.subscription_plans?.id === plan.id;
+      return { kind: "change", label: same ? `Switch to ${interval === "YEARLY" ? "yearly" : "monthly"} billing` : "Change at renewal", note: `Takes effect at your next renewal on ${end}. You keep your current plan until then.` };
+    }
+    if (Number.isFinite(currentPrice) && targetPrice > currentPrice) return { kind: "change", label: "Upgrade now", note: "Pay the prorated difference today. Your plan upgrades as soon as Safepay confirms the payment." };
+    return { kind: "change", label: "Downgrade at renewal", note: `Takes effect on ${end}. You keep your current plan until then. No refund for the current period.` };
   }
   if (sub && (sub.status === "PAUSED" || sub.status === "SUSPENDED")) return { kind: "contact", label: "Contact ZYRO", note: "This subscription needs ZYRO to review it before it can change." };
   return { kind: "subscribe", label: "Subscribe now", note: "You pay on Safepay's secure page. Your plan starts only after Safepay confirms the payment." };
