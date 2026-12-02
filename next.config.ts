@@ -29,6 +29,10 @@ const config: NextConfig = {
   // Keep Next's parallel prerender workers from hitting this Windows workspace's
   // intermittent EPERM while creating generated route directories.
   experimental: { cpus: 1 },
+  // `next dev` blocks asset, HMR and module requests from any host other than
+  // localhost. Through a tunnel that leaves the page as unhydrated server HTML,
+  // so the scroll-driven 3D scenes never start. Production builds ignore this.
+  allowedDevOrigins: ["*.trycloudflare.com", "*.ngrok-free.app", "*.ngrok.app", "*.loca.lt"],
   // Keep production output separate from the running development server.
   distDir: process.env.NEXT_DIST_DIR ?? (process.env.NODE_ENV === "production" ? ".next-production" : ".next"),
   ...(process.platform === "win32" && process.env.NODE_ENV === "production" ? {
