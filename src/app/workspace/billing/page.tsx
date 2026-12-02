@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { readBilling } from "@/features/subscriptions/billing-read";
 import { billingPrice, capacity, deadlinePassed, displayLabel, subscriptionGuidance, type BillingSubscription } from "@/features/subscriptions/billing-model";
 import { remainingTrialDays } from "@/features/subscriptions/model";
-import { cancelSubscription } from "@/features/subscriptions/checkout-actions";
+import { cancelSubscription, refreshPayments } from "@/features/subscriptions/checkout-actions";
 import { pricingIntent } from "@/features/subscriptions/pricing-intent";
 import { PlanGrid } from "@/features/subscriptions/plan-grid";
 import styles from "@/features/subscriptions/billing-ui.module.css";
@@ -29,6 +29,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const nextBilling = current?.status === "ACTIVE" && !expired ? current.renewal_at ?? current.period_end : null;
   return <main className={`workspace workspace-panel ${styles.page}`}>
     <header className={styles.head}><span className="eyebrow">BILLING</span><h1>Billing &amp; subscription</h1><p>Your plan, payments and invoices for this business.</p></header>
+    {notice === "refreshed" && <p role="status" className={styles.callout}>Payment status refreshed from Safepay.</p>}
+    {billing.payments.some(p => ["PENDING", "PROCESSING"].includes(p.status)) && <form action={refreshPayments} className={styles.callout}><p>A payment is waiting for confirmation from Safepay. If you already paid, check it now.</p><button className="button secondary" type="submit">Check payment status</button></form>}
     {notice === "trial-unavailable" && <p role="status" className={styles.callout}>A free trial is not available for this business. Choose a plan below to subscribe.</p>}
 
     <section className={styles.card} aria-labelledby="current">

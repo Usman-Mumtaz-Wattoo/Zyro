@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 import { cookies } from "next/headers";
-import { checkoutUrl, createPassport, createTracker, safepayConfig, safepayStatus } from "@/features/console/safepay";
+import { checkoutUrl, createPassport, createTracker, reconcile, safepayConfig, safepayStatus } from "@/features/console/safepay";
 
 export type CheckoutState = { error?: string };
 const input = z.object({ plan: z.uuid(), interval: z.enum(["MONTHLY", "YEARLY"]) });
@@ -70,4 +70,15 @@ export async function cancelSubscription(form: FormData) {
   }
   revalidatePath("/workspace", "layout");
   redirect("/workspace/billing");
+}
+
+/** Re-checks the owner's unsettled Safepay payments with Safepay itself (never trusts the browser). */
+export async function refreshPayments() {
+  const { client, organizationId, role } = await requireWorkspace();
+  if (role !== "OWNER") redirect("/workspace");
+  const history = await client.rpc("tenant_payment_history", { p_org: organizationId });
+  const rows = (Array.isArray(history.data) ? history.data : []) as { reference: string | null; status: string }[];
+  for (const row of rows.filter(r => r.reference && ["PENDING", "PROCESSING"].includes(r.status)).slice(0, 5)) await reconcile(row.reference!, "manual_check");
+  revalidatePath("/workspace", "layout");
+  redirect("/workspace/billing?notice=refreshed");
 }

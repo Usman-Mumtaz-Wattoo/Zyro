@@ -136,6 +136,10 @@ await as(u3);
 const hist = (await row("select public.tenant_payment_history($1) as h", [enterpriseOrg])).h;
 check(hist.length === 3 && hist.some(h => h.status === "SUCCEEDED" && h.plan === "Enterprise" && h.provider.startsWith("Safepay")), "payment history lists sandbox payments with plan and provider");
 await denied("select public.tenant_start_gateway_payment($1,$2,'track_late0000-0004')", [enterpriseOrg, annualInvoice], "paid invoice no longer open");
+await as(u3);
+check((await row("select public.tenant_latest_tracker($1) as t", [annualInvoice])).t === "track_success0-0003", "owner can find the tracker of their own invoice");
+await as(customer);
+await denied("select public.tenant_latest_tracker($1)", [annualInvoice], "another owner cannot read the tracker");
 // ---- Trial eligibility ----
 await as(cashier);
 check((await row("select public.tenant_trial_eligibility($1) as r", [starterOrg])).r.eligible === false, "business with a trial is not eligible again");
