@@ -10,9 +10,10 @@ import { GROUPS, cell, columnsFor, isGroup, type ReportRow } from "@/features/re
 const isoDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ group?: string; branch?: string; from?: string; to?: string }> }) {
-  const { client, organizationId } = await requireWorkspace("reports.read");
+  const { client, organizationId, can } = await requireWorkspace("reports.read");
+  const canCosts = can("profits.view");
   const f = await searchParams;
-  const group = isGroup(f.group) ? f.group : "day";
+  const group = isGroup(f.group) && (f.group !== "profit" || canCosts) ? f.group : "day";
   const branches = await accessibleBranches(client, organizationId);
   const branch = branches.some(b => b.id === f.branch) ? f.branch! : "";
   const today = new Date(), monthAgo = new Date();
@@ -29,9 +30,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const qs = (g: string) => new URLSearchParams({ group: g, branch, from: parsed.from ?? "", to: parsed.to ?? "" }).toString();
   return <main className="workspace workspace-panel">
     <Link className="eyebrow" href="/workspace">← WORKSPACE</Link>
-    <PageHeader icon={BarChart3} title="Reports" description="Completed sales for the period. Download as CSV to open in Excel or Google Sheets, or print this page to save a PDF."
-      actions={ok ? <Link className="button secondary" href={`/workspace/reports/export?${qs(group)}`}>Download CSV</Link> : undefined} />
-    <nav className="header-actions" aria-label="Report type">{GROUPS.map(([k, l]) => <Link key={k} className={k === group ? "button" : "button secondary"} href={`?${qs(k)}`}>{l}</Link>)}</nav>
+    <PageHeader icon={BarChart3} title="Reports" description="Completed sales for the period. Download as Excel, PDF or CSV."
+      actions={ok ? <><Link className="button secondary" href={`/workspace/reports/export?${qs(group)}`}>CSV</Link><Link className="button secondary" href={`/workspace/reports/export?${qs(group)}&format=xlsx`}>Excel</Link><Link className="button secondary" href={`/workspace/reports/export?${qs(group)}&format=pdf`}>PDF</Link></> : undefined} />
+    <nav className="header-actions" aria-label="Report type">{GROUPS.filter(([k]) => k !== "profit" || canCosts).map(([k, l]) => <Link key={k} className={k === group ? "button" : "button secondary"} href={`?${qs(k)}`}>{l}</Link>)}</nav>
     <form className="search-bar"><input type="hidden" name="group" value={group} />
       <label>Branch<select name="branch" defaultValue={branch}><option value="">All my branches</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
       <label>From<input type="date" name="from" defaultValue={parsed.from} /></label><label>To<input type="date" name="to" defaultValue={parsed.to} /></label>

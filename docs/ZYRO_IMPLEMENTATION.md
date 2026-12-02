@@ -138,3 +138,25 @@ Every migration is additive, timestamped, RLS-enabled, and written to `supabase/
 - POS terminal (client only; payload and tax calculation untouched): category filter chips, shortcuts (F2 search, Esc clear, F9 charge), hold/resume carts and Clear. Held carts live in the browser's localStorage per device (max 20) and are not shared between devices — a server-side held-cart table was deliberately not added.
 - Inventory: `/workspace/inventory/movements` (permanent `inventory_movements` ledger with branch, direction, reason and date filters) and `/workspace/inventory/reorder` (low/out items from `inventory_overview`; suggested quantity = bring stock to 2x alert level, a heuristic, not a forecast). No migration.
 - Sales history: filters for invoice number, payment method, status (completed/voided) and branch, preserved across pagination. Refund mechanics were not changed.
+
+## Checkout extensions (migrations 20261203100700 and 20261204100000–20261204100400)
+
+**Status: committed, NOT yet pushed to the live database.** Push order is by filename: `npx supabase db push --dry-run` must list exactly these six files, then `npx supabase db push --remote`. Deploy the code only after the push.
+
+| Feature | Implementation |
+|---|---|
+| Real profit | `sale_item_costs` (cost-role RLS, immutable) is filled by an AFTER INSERT trigger on `sale_items`, so `complete_sale` is untouched. `report_profit` / `dashboard_profit` use the snapshot; sales made before the migration fall back to the current cost and are labelled "Estimated". Visible only to cost roles (`profits.view` / OWNER / MANAGER / INVENTORY_MANAGER / ACCOUNTANT). Reports → "Profit". |
+| Variants | Variants are ordinary sibling products (own SKU, price, stock) sharing `variant_group_id` plus a `variant_label`. Edited on the product page; the label shows on POS tiles. |
+| Split payments | `complete_sale_split` wraps `complete_sale` (tax logic stays in one place), then records one payment row per tender (cash + card). Idempotent. Register expected-cash counts only the cash tender. |
+| Item discounts | Per-line discount, stored in `sale_item_discounts`; added to the invoice discount and spread by the existing tax allocation. |
+| Coupons | `coupons` / `coupon_redemptions` (immutable), `validate_coupon`, `save_coupon`; page "Coupons & Promotions" (settings.write). Applies to the subtotal after item discounts; limits and dates enforced in the database at checkout. |
+| Held carts | `held_carts` per user and branch (max 20), available on any device; removed when the held sale completes. Replaces the earlier browser-only version. |
+| Exchange | Process the refund as usual, then use "Start exchange sale" on the invoice; the new sale is linked in `sale_exchanges` (one link per refund). The refund and the new sale are separate, settled records. |
+| Stock on POS | Tiles show the selected branch's available quantity (minus what is in the cart); out-of-stock items are disabled and quantities are capped. The database still enforces stock. |
+| Excel / PDF | Reports export `.xlsx` and `.pdf` (dependency-free writers, `src/features/reports/zip.ts`; PDF is Latin text only) beside CSV. |
+| Offline | If the server cannot be reached at checkout, the sale is saved on that device as PENDING and replayed with the same idempotency key ("Sync pending sales"). It is not a sale, has no receipt and deducts no stock until synced; a rejected sale (e.g. stock gone) stays queued for review. Browser-local only. |
+
+**Decisions to confirm (business/tax):** a split sale with any cash portion uses the cash tax rate; the card rate applies only when the whole sale is on card. Item discounts reduce taxable value proportionally like the invoice discount. No tax logic was duplicated or changed.
+
+**Not built:** marketing campaigns over SMS/WhatsApp/email (no provider configured). Dashboard profit tile reuses the existing estimated gross-profit figure.
+**Untested:** all UI (cannot run a browser here); `npm run build`. SQL: 263 harness checks pass; helpers and export writers have unit tests; xlsx opened with openpyxl and PDF with pdfinfo.

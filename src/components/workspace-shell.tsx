@@ -32,6 +32,7 @@ import {
   ShoppingBag,
 
   Tags,
+  Ticket,
   Sun,
   Truck,
   Users,
@@ -90,6 +91,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     { label: "Branches", href: "/workspace/branches", icon: Building2, permission: "staff.write" },
     { label: "Team Access", href: "/workspace/staff", icon: ShieldCheck, permission: "staff.invite" },
     { label: "Activity & Audit Logs", href: "/workspace/audit", icon: ScrollText, permission: "audit.read" },
+    { label: "Coupons & Promotions", href: "/workspace/marketing", icon: Ticket, permission: "settings.write" },
     { label: "Integrations", href: "/workspace/integrations", icon: Plug, permission: "tax.write" },
     { label: "Tax Configuration", href: "/workspace/settings/tax-configuration", icon: Percent, permission: "tax.write" },
     { label: "Business Settings", href: "/workspace/settings", icon: Settings, permission: "settings.write" },
@@ -120,6 +122,7 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/branches", "Branches"],
   ["/workspace/attendance", "Attendance"],
   ["/workspace/integrations", "Integrations"],
+  ["/workspace/marketing", "Coupons & Promotions"],
   ["/workspace/catalog/import", "Import Products"],
   ["/workspace/purchasing/orders", "Purchase Orders"],
   ["/workspace/transfers/orders", "Transfer Orders"],

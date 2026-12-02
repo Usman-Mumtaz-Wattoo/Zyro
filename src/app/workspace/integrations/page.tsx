@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page";
 type Config = { authority: "PRA" | "FBR"; environment: string; registration_number: string; connection_status: string; credentials_configured: boolean; last_tested_at: string | null; last_success_at: string | null };
 const STATUS: Record<string, string> = { connected: "Connected", not_connected: "Not connected", configuration_required: "Setup needed", connection_failed: "Connection failed" };
 const NAMES = { FBR: "FBR (goods, Federal Board of Revenue)", PRA: "PRA (services, Punjab Revenue Authority)" } as const;
-const NOT_AVAILABLE = [["Online payment gateways", "No payment provider is integrated; card sales are recorded as payments taken on your own terminal."], ["SMS / WhatsApp / email campaigns", "No messaging provider is configured."], ["Accounting export", "Use the CSV downloads on the Reports page."]] as const;
+const NOT_AVAILABLE = [["Online payment gateways", "No payment provider is integrated; card sales are recorded as payments taken on your own terminal."], ["SMS / WhatsApp / email campaigns", "No messaging provider is configured."], ["Accounting export", "Download Excel, PDF or CSV from the Reports page."]] as const;
 
 export default async function IntegrationsPage() {
   const { client, organizationId } = await requireWorkspace("tax.write");

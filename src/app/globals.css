@@ -704,3 +704,5 @@ td a:hover { text-decoration: underline; }
 .tile-variant{font-style:normal;font-size:11px;opacity:.75}
 .line-discount{width:110px;margin-top:4px;font-size:12px;min-height:28px}
 .inline-field{display:flex;gap:6px}.inline-field input{flex:1}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;align-items:end}
+.form-grid .button{justify-self:start}
