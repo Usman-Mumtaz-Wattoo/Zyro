@@ -38,7 +38,7 @@ export async function readBilling(historyPage = 1, plansPage = 1) {
   const pageSize = 12;
   const count = (table: string, column: string) => client.from(table).select(column, { count: "exact", head: true }).eq("organization_id", organizationId).eq("active", true);
   const [subscription, plans, events, branches, staff, products] = await Promise.all([
-    client.from("organization_subscriptions").select("*,subscription_plans(*,plan_features(*))").eq("organization_id", organizationId).maybeSingle(),
+    client.from("organization_subscriptions").select("*,subscription_plans!plan_id(*,plan_features(*))").eq("organization_id", organizationId).maybeSingle(),
     client.from("subscription_plans").select("*,plan_features(*)").eq("active", true).eq("visibility", "PUBLIC").is("archived_at", null).order("display_order").order("id").range((plansPage - 1) * pageSize, plansPage * pageSize),
     client.from("subscription_events").select("id,organization_id,event,previous_status,status,created_at").eq("organization_id", organizationId).order("created_at", { ascending: false }).order("id", { ascending: false }).range((historyPage - 1) * pageSize, historyPage * pageSize),
     count("branches", "id"), count("organization_memberships", "user_id"), count("products", "id"),

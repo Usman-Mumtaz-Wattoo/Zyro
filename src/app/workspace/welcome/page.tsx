@@ -13,7 +13,7 @@ const date = (v: string) => new Intl.DateTimeFormat("en-PK", { dateStyle: "long"
 export default async function Welcome() {
   const { client, organizationId, role } = await requireWorkspace();
   if (role !== "OWNER") redirect("/workspace");
-  const { data: sub } = await client.from("organization_subscriptions").select("status,trial_start,trial_end,subscription_plans(name)").eq("organization_id", organizationId).maybeSingle();
+  const { data: sub } = await client.from("organization_subscriptions").select("status,trial_start,trial_end,subscription_plans!plan_id(name)").eq("organization_id", organizationId).maybeSingle();
   const plan = Array.isArray(sub?.subscription_plans) ? sub.subscription_plans[0] : sub?.subscription_plans;
   const trial = sub?.status === "TRIALING" && sub.trial_start && sub.trial_end;
   return <main className={`workspace workspace-panel ${styles.page}`}>

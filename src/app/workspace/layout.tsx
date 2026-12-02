@@ -9,7 +9,7 @@ export default async function WorkspaceLayout({ children }: Readonly<{ children:
   const [{ data: organization, error: organizationError }, { data: branches, error: branchError }, subscription, gate] = await Promise.all([
     client.from("organizations").select("name").eq("id", organizationId).single(),
     client.from("branches").select("id").eq("organization_id", organizationId).eq("active", true),
-    role === "OWNER" ? client.from("organization_subscriptions").select("status,billing_interval,trial_end,period_end,subscription_plans(name)").eq("organization_id", organizationId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    role === "OWNER" ? client.from("organization_subscriptions").select("status,billing_interval,trial_end,period_end,subscription_plans!plan_id(name)").eq("organization_id", organizationId).maybeSingle() : Promise.resolve({ data: null, error: null }),
     client.rpc("subscription_gate", { p_org: organizationId }),
   ]);
   if (organizationError || branchError) throw new Error("Unable to load workspace navigation");
