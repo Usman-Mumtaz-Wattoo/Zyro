@@ -153,6 +153,7 @@ export function WorkspaceShell({
   roleLabel,
   permissions,
   branchCount,
+  gate = "open",
   children,
 }: {
   organizationName: string;
@@ -161,6 +162,7 @@ export function WorkspaceShell({
   roleLabel: string;
   permissions: string[];
   branchCount: number;
+  gate?: "open" | "no_plan" | "inactive";
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -238,7 +240,13 @@ export function WorkspaceShell({
             </button>
           </div>
         </header>
-        <div className="app-content">{children}</div>
+        <div className="app-content">{gate !== "open" && !["/workspace/billing", "/workspace/welcome", "/workspace/sales"].some(path => pathname === path || pathname.startsWith(`${path}/`))
+          ? <main className="workspace workspace-panel"><section className="setup-card" role="status">
+              <h1>{gate === "no_plan" ? "Choose a plan to start using ZYRO" : "Your subscription is not active"}</h1>
+              <p className="muted">{role === "OWNER" ? (gate === "no_plan" ? "This business has no plan yet. Start your free trial or subscribe to unlock the workspace." : "Subscribe or renew to unlock the workspace. Your sales history stays available.") : "Ask the business owner to activate the subscription. Your sales history stays available."}</p>
+              {role === "OWNER" && <Link className="button" href="/workspace/billing">Go to Billing</Link>}
+            </section></main>
+          : children}</div>
       </div>
     </div>
   );
