@@ -15,6 +15,7 @@ import {
   Gift,
   Clock,
   Building2,
+  CreditCard,
   Landmark,
   Wallet,
   Store,
@@ -42,7 +43,7 @@ import { signOut } from "@/features/auth/actions";
 import { can as canWith, type Permission } from "@/lib/permissions";
 
 type Icon = typeof LayoutDashboard;
-type NavItem = { label: string; href: string; icon: Icon; permission?: Permission | Permission[] };
+type NavItem = { label: string; href: string; icon: Icon; permission?: Permission | Permission[]; ownerOnly?: boolean };
 
 function subscribeTheme(onChange: () => void) {
   window.addEventListener("pos-theme-change", onChange);
@@ -94,6 +95,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     { label: "Coupons & Promotions", href: "/workspace/marketing", icon: Ticket, permission: "settings.write" },
     { label: "Integrations", href: "/workspace/integrations", icon: Plug, permission: "tax.write" },
     { label: "Tax Configuration", href: "/workspace/settings/tax-configuration", icon: Percent, permission: "tax.write" },
+    { label: "Billing", href: "/workspace/billing", icon: CreditCard, ownerOnly: true },
     { label: "Business Settings", href: "/workspace/settings", icon: Settings, permission: "settings.write" },
   ] },
 ];
@@ -110,6 +112,8 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/customers", "Customers"],
   ["/workspace/purchasing", "Purchasing"],
   ["/workspace/transfers", "Stock Transfers"],
+  ["/workspace/billing", "Billing"],
+  ["/workspace/welcome", "Welcome"],
   ["/workspace/settings", "Business Settings"],
   ["/workspace/settings/tax-configuration", "Tax Configuration"],
   ["/workspace/staff", "Team Access"],
@@ -184,7 +188,7 @@ export function WorkspaceShell({
         </div>
         <nav className="sidebar-nav">
           {navGroups.map((group) => {
-            const items = group.items.filter((item) => canSee(permissions, item.permission));
+            const items = group.items.filter((item) => (!item.ownerOnly || role === "OWNER") && canSee(permissions, item.permission));
             if (!items.length) return null;
             const holdsActive = items.some((item) => isActive(pathname, item.href));
             const open = holdsActive || !collapsed[group.label];

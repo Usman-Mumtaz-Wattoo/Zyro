@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac, createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
@@ -59,10 +59,10 @@ export class SafepayError extends Error { constructor(message: string, readonly 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? v as Record<string, unknown> : {});
 
 /** Creates a payment tracker (payment session) for an amount in minor units. */
-export async function createTracker(config: SafepayConfig, amountMinor: bigint, currency: string, orderId: string) {
+export async function createTracker(config: SafepayConfig, amountMinor: bigint, currency: string, orderId: string, source = "zyro-control-center") {
   const json = await call("/order/payments/v3/", { method: "POST", body: {
     merchant_api_key: config.apiKey, intent: "CYBERSOURCE", mode: "payment", currency,
-    amount: Number(amountMinor), metadata: { order_id: orderId, source: "zyro-control-center" },
+    amount: Number(amountMinor), metadata: { order_id: orderId, source },
   } }, config);
   const tracker = obj(obj(obj(json).data).tracker);
   const token = typeof tracker.token === "string" ? tracker.token : null;
@@ -101,13 +101,7 @@ export async function fetchTracker(config: SafepayConfig, tracker: string): Prom
   return { state: typeof t.state === "string" ? t.state : null, amountMinor, currency, environment: typeof t.environment === "string" ? t.environment : null };
 }
 
-/** Verifies X-SFPY-SIGNATURE: hex HMAC-SHA512 of the exact raw body, keyed with the endpoint shared secret. */
-export function verifyWebhook(rawBody: string, signature: string | null, secret: string) {
-  if (!secret || !signature || !/^[0-9a-f]{128}$/i.test(signature.trim())) return false;
-  const received = Buffer.from(signature.trim().toLowerCase(), "hex");
-  const expected = createHmac("sha512", secret).update(rawBody, "utf8").digest();
-  return expected.length === received.length && timingSafeEqual(expected, received);
-}
+export { verifyWebhook } from "./webhook-signature";
 
 export function trackerFromWebhook(body: unknown): { tracker: string | null; type: string | null; id: string | null } {
   const root = obj(body); const data = obj(root.data);

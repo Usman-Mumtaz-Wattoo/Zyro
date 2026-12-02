@@ -3,6 +3,7 @@ export type PlanFeature = { feature: string; enabled: boolean; limit_value: numb
 export type BillingPlan = { id: string; code: string | null; name: string; description: string; active: boolean; visibility: "PUBLIC" | "HIDDEN"; archived_at: string | null; plan_type: "FREE" | "PAID"; currency: string; monthly_price_minor: number | string | null; yearly_price_minor: number | string | null; plan_features: PlanFeature[] };
 export type BillingSubscription = { organization_id: string; status: Status; billing_interval: "FREE" | "MONTHLY" | "YEARLY"; trial_start: string | null; trial_end: string | null; period_start: string | null; period_end: string | null; renewal_at: string | null; cancelled_at: string | null; subscription_plans: BillingPlan | null };
 export type BillingEvent = { id: number | string; organization_id: string; event: string; previous_status: string | null; status: string; created_at: string };
+export type BillingPayment = { id: string; date: string; reference: string | null; invoice_number: string | null; plan: string | null; billing_interval: string | null; amount_minor: number | string; currency: string; status: string; provider: string; failure_reason: string | null };
 export const statusGuidance: Record<Status, string> = {
   TRIALING: "Your business is using its trial with the features included in your assigned plan.",
   ACTIVE: "Your subscription is active with the features included in your assigned plan.",
@@ -47,4 +48,37 @@ export function billingPage(value: string | string[] | undefined) {
 }
 export function displayLabel(value: string) {
   return value.toLowerCase().replaceAll("_", " ").replace(/^./, letter => letter.toUpperCase());
+}
+
+export type PlanAction = { kind: "current" | "subscribe" | "contact"; label: string; note: string };
+/** What a plan card may offer for the business's current subscription. The database still enforces every rule. */
+export function planAction(sub: BillingSubscription | null, plan: Pick<BillingPlan, "id">, interval: "MONTHLY" | "YEARLY", now = Date.now()): PlanAction {
+  const paidActive = Boolean(sub && sub.status === "ACTIVE" && sub.billing_interval !== "FREE" && sub.period_end && Date.parse(sub.period_end) > now);
+  if (sub && paidActive) {
+    if (sub.subscription_plans?.id === plan.id && sub.billing_interval === interval) return { kind: "current", label: "Current plan", note: "Your subscription is active." };
+    return { kind: "contact", label: "Contact ZYRO to change", note: "Plan and billing changes on an active subscription are handled by ZYRO so billing stays accurate." };
+  }
+  if (sub && (sub.status === "PAUSED" || sub.status === "SUSPENDED")) return { kind: "contact", label: "Contact ZYRO", note: "This subscription needs ZYRO to review it before it can change." };
+  return { kind: "subscribe", label: "Subscribe now", note: "You pay on Safepay's secure page. Your plan starts only after Safepay confirms the payment." };
+}
+export function yearlySavings(monthly: number | string | null, yearly: number | string | null) {
+  if (monthly === null || yearly === null) return 0;
+  const saved = Number(monthly) * 12 - Number(yearly);
+  return Number.isSafeInteger(saved) && saved > 0 ? saved : 0;
+}
+
+export type BannerRow = { status: string; billing_interval: string; trial_end: string | null; period_end: string | null } | null;
+/** Owner-facing status strip content. Informational only: the database enforces access. */
+export function bannerState(s: BannerRow, now = Date.now()): { tone: "warn" | "bad"; kind: "trial" | "ended"; text: string; trialDays?: number; trialEnd?: string } | null {
+  if (!s) return null;
+  const ended = (v: string | null) => v !== null && Date.parse(v) <= now;
+  if (s.status === "TRIALING" && s.trial_end) {
+    if (ended(s.trial_end)) return { tone: "bad", kind: "ended", text: "Your free trial has ended. Subscribe to keep using ZYRO." };
+    const days = Math.max(0, Math.ceil((Date.parse(s.trial_end) - now) / 86400000));
+    return { tone: "warn", kind: "trial", text: "", trialDays: days, trialEnd: s.trial_end };
+  }
+  if (s.status === "ACTIVE" && s.billing_interval !== "FREE" && ended(s.period_end)) return { tone: "bad", kind: "ended", text: "Your subscription period has ended. Renew to keep using ZYRO." };
+  if (s.status === "PAST_DUE") return { tone: "bad", kind: "ended", text: "A payment is overdue. Pay to avoid losing access." };
+  if (["CANCELLED", "EXPIRED", "SUSPENDED", "PAUSED"].includes(s.status)) return { tone: "bad", kind: "ended", text: `Your subscription is ${s.status.toLowerCase()}. Open Billing to see your options.` };
+  return null;
 }

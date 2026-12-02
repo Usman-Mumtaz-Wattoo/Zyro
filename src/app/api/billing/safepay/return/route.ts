@@ -10,6 +10,7 @@ export async function GET(request: Request) {
   const base = (process.env.SITE_URL?.trim().replace(/\/$/, "") || url.origin);
   const status = new URL("/billing/payment-status", base);
   if (/^[0-9a-f-]{36}$/i.test(invoice)) status.searchParams.set("invoice", invoice);
+  if (url.searchParams.get("ctx") === "tenant") status.searchParams.set("ctx", "tenant");
   if (url.searchParams.get("cancelled")) { status.searchParams.set("result", "cancelled"); return NextResponse.redirect(status, 303); }
   if (!/^track_[A-Za-z0-9-]{8,100}$/.test(tracker)) { status.searchParams.set("result", "unknown"); return NextResponse.redirect(status, 303); }
   const result = await reconcile(tracker, "return");

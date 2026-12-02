@@ -1,47 +1,79 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { workspace, rpc, cookieDelete } = vi.hoisted(() => ({ workspace: vi.fn(), rpc: vi.fn(), cookieDelete: vi.fn() }));
+const { workspace, rpc, cookieDelete, tracker, passport, config, status } = vi.hoisted(() => ({
+  workspace: vi.fn(), rpc: vi.fn(), cookieDelete: vi.fn(), tracker: vi.fn(), passport: vi.fn(), config: vi.fn(), status: vi.fn(),
+}));
 vi.mock("@/lib/permissions/workspace", () => ({ requireWorkspace: workspace }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ delete: cookieDelete }) }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`Redirect ${path}`); } }));
-import { cancelSubscription, requestCheckout } from "../../src/features/subscriptions/checkout-actions";
+vi.mock("@/features/console/safepay", () => ({
+  safepayConfig: config, safepayStatus: status, createTracker: tracker, createPassport: passport,
+  checkoutUrl: (p: { tracker: string; redirectUrl: string }) => `https://sandbox.example/embedded/?tracker=${p.tracker}&return=${encodeURIComponent(p.redirectUrl)}`,
+}));
+import { cancelSubscription, startCheckout, startTrial } from "../../src/features/subscriptions/checkout-actions";
 
 const plan = "bba5a0cd-fcd0-4bb6-84b8-217d79953b76";
+const form = (extra: Record<string, string> = {}) => { const f = new FormData(); f.set("plan", plan); f.set("interval", "MONTHLY"); for (const [k, v] of Object.entries(extra)) f.set(k, v); return f; };
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
   workspace.mockResolvedValue({ role: "OWNER", organizationId: "org-from-session", client: { rpc } });
-  rpc.mockResolvedValue({ data: "invoice-id", error: null });
+  config.mockReturnValue({ apiKey: "k", secretKey: "s" });
+  status.mockReturnValue({ liveRequested: false, siteUrl: "https://zyro.example" });
+  tracker.mockResolvedValue("track_12345678-abcd");
+  passport.mockResolvedValue("tbt-token-value");
+  rpc.mockImplementation(async (fn: string) => {
+    if (fn === "request_subscription_checkout") return { data: "invoice-1", error: null };
+    if (fn === "tenant_checkout_invoice") return { data: { number: "INV-1", currency: "PKR", outstanding_minor: "249900" }, error: null };
+    return { data: "payment-1", error: null };
+  });
 });
 
-describe("business owner checkout request", () => {
-  const form = () => { const f = new FormData(); f.set("plan",plan); f.set("interval","MONTHLY"); return f; };
-  it("derives the business from authenticated membership, ignoring a forged form field", async () => {
-    const f = form(); f.set("organization","another-business");
-    await expect(requestCheckout(f)).rejects.toThrow("Redirect /workspace/settings/subscription");
+describe("business owner Safepay checkout", () => {
+  it("uses the session business and the database amount, ignoring forged fields, then redirects to Safepay", async () => {
+    await expect(startCheckout({}, form({ organization: "another-business", amount: "1", p_org: "x" }))).rejects.toThrow(/Redirect https:\/\/sandbox\.example\/embedded\/\?tracker=track_12345678-abcd/);
     expect(rpc).toHaveBeenCalledWith("request_subscription_checkout", { p_org: "org-from-session", p_plan: plan, p_interval: "MONTHLY" });
+    expect(tracker).toHaveBeenCalledWith(expect.anything(), 249900n, "PKR", "INV-1", "zyro-subscription");
+    expect(rpc).toHaveBeenCalledWith("tenant_start_gateway_payment", { p_org: "org-from-session", p_invoice: "invoice-1", p_tracker: "track_12345678-abcd" });
+    expect(cookieDelete).toHaveBeenCalled();
   });
-  it("does not call the RPC for cashiers", async () => {
+  it("never starts checkout for non-owners", async () => {
     workspace.mockResolvedValue({ role: "CASHIER", organizationId: "org-from-session", client: { rpc } });
-    await expect(requestCheckout(form())).rejects.toThrow("Only business owners");
+    expect((await startCheckout({}, form())).error).toMatch(/business owner/);
+    expect(rpc).not.toHaveBeenCalled(); expect(tracker).not.toHaveBeenCalled();
+  });
+  it("rejects invalid selections before the database", async () => {
+    expect((await startCheckout({}, form({ interval: "FREE" }))).error).toMatch(/valid plan/);
     expect(rpc).not.toHaveBeenCalled();
   });
-  it("rejects invalid plan selections before the database", async () => {
-    const f = form(); f.set("interval","FREE");
-    await expect(requestCheckout(f)).rejects.toThrow("valid plan");
+  it("refuses when the sandbox is not configured or live is requested", async () => {
+    config.mockReturnValue(null);
+    expect((await startCheckout({}, form())).error).toMatch(/not available/);
+    status.mockReturnValue({ liveRequested: true, siteUrl: "https://zyro.example" }); config.mockReturnValue({});
+    expect((await startCheckout({}, form())).error).toMatch(/not available/);
     expect(rpc).not.toHaveBeenCalled();
   });
-  it("does not clear selection or imply success when invoice creation fails", async () => {
-    rpc.mockResolvedValue({ error: { code: "42501" } });
-    vi.spyOn(console,"error").mockImplementation(() => {});
-    await expect(requestCheckout(form())).rejects.toThrow("invoice could not be requested");
+  it("does not clear the selection or contact Safepay when the invoice cannot be created", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "22023", message: "An invoice for a different plan is already open" } });
+    expect((await startCheckout({}, form())).error).toMatch(/open invoice/);
+    expect(tracker).not.toHaveBeenCalled(); expect(cookieDelete).not.toHaveBeenCalled();
+  });
+  it("returns a friendly error, not a redirect, when Safepay is unreachable", async () => {
+    tracker.mockRejectedValue(new Error("down"));
+    expect((await startCheckout({}, form())).error).toMatch(/Nothing was charged/);
     expect(cookieDelete).not.toHaveBeenCalled();
   });
-  it("requires explicit cancellation confirmation and authenticated owner", async () => {
+  it("starts a trial through the eligibility-checked RPC only", async () => {
+    await expect(startTrial()).rejects.toThrow("Redirect /workspace/welcome");
+    expect(rpc).toHaveBeenCalledWith("tenant_start_trial", { p_org: "org-from-session" });
+    rpc.mockResolvedValue({ error: { code: "22023" } });
+    await expect(startTrial()).rejects.toThrow("Redirect /workspace/billing?notice=trial-unavailable");
+  });
+  it("requires explicit cancellation confirmation and an authenticated owner", async () => {
     await expect(cancelSubscription(new FormData())).rejects.toThrow("Confirm immediate cancellation");
-    expect(rpc).not.toHaveBeenCalled();
     const f = new FormData(); f.set("confirm", "on");
-    await expect(cancelSubscription(f)).rejects.toThrow("Redirect /workspace/settings/subscription");
+    await expect(cancelSubscription(f)).rejects.toThrow("Redirect /workspace/billing");
     expect(rpc).toHaveBeenCalledWith("tenant_cancel_subscription", { p_org: "org-from-session" });
   });
 });

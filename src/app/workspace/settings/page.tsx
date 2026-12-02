@@ -14,7 +14,6 @@ export default async function Settings() {
     <header className="section-banner"><SectionIcon aria-hidden="true" className="section-symbol" /><div><h1>Business settings</h1>
     <p className="muted">Manage business locations and tax integrations.</p></div></header>
     <div className="content-columns">
-      <Link className="setup-card" href="/workspace/settings/subscription"><h2>Billing &amp; subscription</h2><p>Review your plan, usage, available plans and subscription history.</p></Link>
       <section className="setup-card">
         <h2>Branches</h2>
         <div className="table-wrap"><table><thead><tr><th>Branch</th><th>Status</th><th>Action</th></tr></thead><tbody>

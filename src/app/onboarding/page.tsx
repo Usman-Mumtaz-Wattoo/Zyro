@@ -11,7 +11,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   const { client, user } = await requireUser();
   const { data, error } = await client.from("organization_memberships").select("organization_id").eq("user_id",user.id).eq("active",true).limit(1);
   if (error) throw new Error("Unable to check existing business membership");
-  if (data?.length) redirect("/workspace/settings/subscription");
+  if (data?.length) redirect("/workspace");
   const query = await searchParams;
   const stored = (await cookies()).get("zyro_pricing_intent")?.value;
   const [storedPlan, storedInterval] = stored?.split(":") ?? [];

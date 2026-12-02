@@ -160,3 +160,10 @@ Every migration is additive, timestamped, RLS-enabled, and written to `supabase/
 
 **Not built:** marketing campaigns over SMS/WhatsApp/email (no provider configured). Dashboard profit tile reuses the existing estimated gross-profit figure.
 **Untested:** all UI (cannot run a browser here); `npm run build`. SQL: 263 harness checks pass; helpers and export writers have unit tests; xlsx opened with openpyxl and PDF with pdfinfo.
+
+## Business-owner billing and Safepay checkout (migration 20261205100000, NOT yet pushed)
+- `/workspace/billing` (owner-only sidebar item) replaces Billing inside Business Settings; `/workspace/settings/subscription` redirects there.
+- After onboarding, Starter/no-plan owners land on `/workspace/welcome` (trial dates, no-charge explanation); paid intents land on Billing.
+- Checkout: `startCheckout` (server action) -> `request_subscription_checkout` (invoice price from the database) -> `tenant_checkout_invoice` (outstanding amount) -> Safepay sandbox tracker -> `tenant_start_gateway_payment` (PENDING payment) -> hosted checkout. The browser sends only plan id and interval.
+- Activation still happens only in `billing_gateway_ingest` after the server re-fetches the tracker from Safepay (webhook `/api/webhooks/safepay` or the return route). Redirects never activate anything.
+- Limits: plan/interval changes on an ACTIVE subscription remain a ZYRO-assisted action (existing database rule); sandbox payments activate real subscriptions, so treat any deployment with sandbox keys as a test environment.

@@ -13,5 +13,5 @@ export async function createBusiness(_state: { error?: string }, form: FormData)
   const { error } = await client.rpc("create_business", { p_name: parsed.data.businessName, p_branch_name: parsed.data.branchName, ...(selected ? { p_plan_code: selected } : {}) });
   if (error) return { error: "Your business could not be created. Please try again." };
   if (!selected || selected === "starter") (await cookies()).delete("zyro_pricing_intent");
-  redirect(selected && selected !== "starter" ? "/workspace/settings/subscription" : "/workspace");
+  redirect(selected && selected !== "starter" ? "/workspace/billing" : "/workspace/welcome");
 }
