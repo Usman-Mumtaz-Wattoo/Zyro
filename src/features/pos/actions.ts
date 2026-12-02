@@ -96,7 +96,7 @@ const tender = z.union([
   z.object({ method: z.literal("cash"), amountMinor: money, receivedMinor: money }),
   z.object({ method: z.literal("card"), amountMinor: money }),
 ]);
-export const salePayload = z.object({
+const salePayload = z.object({
   branchId: z.uuid(), idempotencyKey: z.uuid(), customerId: z.union([z.uuid(), z.literal("")]),
   tenders: z.array(tender).min(1).max(2), discountMinor: money,
   lines: z.array(z.object({ productId: z.uuid(), quantity: z.number().int().min(1).max(9999), discountMinor: money.optional() })).min(1).max(100),
