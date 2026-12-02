@@ -112,15 +112,22 @@
 .final { position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:700px; padding:120px var(--pad); overflow:hidden; scroll-margin-top:var(--header-height); background:radial-gradient(ellipse at center,#1f6bf244,var(--bg) 67%); text-align:center; }.finalOrb { position:absolute; z-index:-1; top:50%; left:50%; display:grid; place-items:center; width:440px; height:440px; border:1px solid #9ed8ff38; border-radius:50%; color:#9ed8ff18; font-size:270px; font-weight:900; box-shadow:0 0 0 75px #9ed8ff0a,0 0 0 150px #9ed8ff08; transform:translate(-50%,-50%); }.final h2 { max-width:950px; margin:20px 0; font-size:clamp(45px,6vw,100px); line-height:1; letter-spacing:-.065em; }.final p { max-width:55ch; color:var(--soft); font-size:clamp(16px,1.4vw,21px); }.final .actions { justify-content:center; }
 .footer { display:flex; align-items:center; gap:25px; flex-wrap:wrap; padding:30px var(--pad); border-top:1px solid var(--line); color:var(--muted); font-size:12px; }.footer > a { color:var(--text); font-size:21px; font-weight:850; letter-spacing:.16em; }.footer > div { display:flex; gap:18px; margin-left:auto; }.footer a:hover { color:var(--ice); }
 @keyframes float { 50% { translate:0 -11px; } } @keyframes rise { from { opacity:0; translate:0 25px; } to { opacity:1; translate:0 0; } } @keyframes reveal { from { opacity:.5; translate:0 25px; } to { opacity:1; translate:0 0; } }
-:global(html.light) .page { --bg:#f5f9ff; --bg2:#eaf3ff; --panel:#fff; --panel2:#f0f7ff; --line:#c9ddf4; --text:#142b4c; --soft:#405a78; --muted:#566e89; --ice:#2862ae; --accent:#5595e8; --button:#5595e8; --buttonText:#102b50; }
+/* Light palette: #5595E8 accent on cool, airy surfaces; small text accents use the deeper #2F6BBF for contrast. */
+:global(html.light) .page { --bg:#f7f9fd; --bg2:#eef3fa; --panel:#fff; --panel2:#f2f6fc; --line:#d5e1f0; --text:#17243a; --soft:#3f5572; --muted:#64748b; --ice:#2f6bbf; --accent:#5595e8; --button:#5595e8; --buttonText:#0b2447; }
 :global(html.light) .logo { content:url('/brand/zyro-light.svg'); }
-:global(html.light) .hero { background:radial-gradient(ellipse at 72% 35%,#daebff,var(--bg) 70%); }
-:global(html.light) .hero h1 em,:global(html.light) .chapterIntro h2 em { color:#2862ae; }
-:global(html.light) .heroWindow,:global(html.light) .device,:global(html.light) .branchLayout,:global(html.light) .operations { box-shadow:0 30px 75px #3767a024; }
-:global(html.light) .floatCard { box-shadow:0 18px 42px #3767a02e; }
-:global(html.light) .heroGlow { background:radial-gradient(ellipse,#85b7fa70,transparent 70%); }
-:global(html.light) .primary,:global(html.light) .headerCta { background:#5595e8; box-shadow:0 10px 28px #85b7fa55; }
-:global(html.light) .charge { color:#102b50; background:#5595e8; }
+:global(html.light) .hero { background:radial-gradient(ellipse at 72% 35%,#e3eefc,var(--bg) 70%); }
+:global(html.light) .hero h1,:global(html.light) .chapterIntro h2 { color:#17365f; }
+:global(html.light) .hero h1 em,:global(html.light) .chapterIntro h2 em { color:#2f6bbf; }
+:global(html.light) .heroWindow,:global(html.light) .device,:global(html.light) .branchLayout,:global(html.light) .operations { box-shadow:0 1px 2px #17365f0f,0 24px 60px #17365f1a; }
+:global(html.light) .floatCard { box-shadow:0 1px 2px #17365f0f,0 16px 38px #17365f1a; }
+:global(html.light) .heroGlow { background:radial-gradient(ellipse,#5595e83d,transparent 70%); }
+:global(html.light) .siteNav a { color:#3f5572; }
+:global(html.light) .siteNav a:hover,:global(html.light) .siteNav a[aria-current] { color:#2f6bbf; }
+:global(html.light) .primary,:global(html.light) .headerCta { background:linear-gradient(180deg,#6ba5ee,#5595e8); color:#0b2447; box-shadow:0 10px 26px #5595e84d,inset 0 1px #ffffff59; }
+:global(html.light) .primary:hover,:global(html.light) .headerCta:hover { box-shadow:0 14px 34px #5595e866,inset 0 1px #ffffff59; }
+:global(html.light) .charge { color:#0b2447; background:#5595e8; }
+:global(html.light) .heroGrid { background-image:linear-gradient(#5595e826 1px,transparent 1px),linear-gradient(90deg,#5595e826 1px,transparent 1px); }
+:global(html.light) .stockLevel .low { color:#b45309; }
 :global(html.light) .statTiles i,:global(html.light) .metricGrid span,:global(html.light) .permissionGrid svg,:global(html.light) .operationRow svg { color:#047857; }
 @media (max-width:1100px) { .siteNav { gap:12px; }.sceneContent { gap:26px; }.floatThree { right:0; } }
 @media (max-width:900px) { .page { --header-height:110px; }.header { flex-wrap:wrap; gap:12px; }.siteNav { order:3; width:100%; margin:0; overflow-x:auto; padding:0 0 5px; }.navTools { margin-left:auto; }.hero { grid-template-columns:1fr; min-height:auto; padding-top:170px; }.heroCopy { max-width:800px; }.heroVisual { width:min(700px,100%); height:460px; margin:auto; }.scene { min-height:0; padding:90px var(--pad); }.sceneContent { grid-template-columns:1fr; }.sceneCopy { max-width:750px; }.sceneDisplay { max-width:850px; width:100%; margin:auto; } }
