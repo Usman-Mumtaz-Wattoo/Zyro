@@ -5,11 +5,9 @@ import { ArrowUpRight, Clock3, MapPin, PackagePlus, ShoppingBag, Store, Truck } 
 import { DashboardAnalytics } from "@/features/dashboard/dashboard-analytics";
 import { readAnalytics } from "@/features/dashboard/read";
 import { KpiPanel } from "@/features/dashboard/kpi-panel";
-import { InsightsPanel } from "@/features/dashboard/insights-panel";
 import styles from "./dashboard.module.css";
 
-export default async function Workspace({ searchParams }: { searchParams: Promise<{ range?: string; branch?: string; category?: string }> }) {
-  const params = await searchParams;
+export default async function Workspace() {
   const { client, organizationId, role, user, can } = await requireWorkspace();
   const [org, locations, initial] = await Promise.all([
     client.from("organizations").select("name,currency").eq("id", organizationId).single(),
@@ -41,8 +39,6 @@ export default async function Workspace({ searchParams }: { searchParams: Promis
       </header>
 
       <KpiPanel client={client} organizationId={organizationId} />
-
-      {canReadSales && <InsightsPanel client={client} organizationId={organizationId} params={params} />}
 
       {shortcuts.length > 0 && <nav className={styles.shortcuts} aria-label="Quick actions">
         {shortcuts.map(({ href, icon: Icon, title, detail }) => (
