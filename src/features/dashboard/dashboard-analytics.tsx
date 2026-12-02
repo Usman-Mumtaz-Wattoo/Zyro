@@ -10,7 +10,7 @@ import styles from "./analytics.module.css";
 
 const zero = {gross:"0",net:"0",refunds:"0",orders:0};
 const methods: Record<string,string> = {cash:"Cash",card:"Card"};
-const colors = ["#267ad9","#24a392","#a078ce"];
+const colors = ["#2563eb","#059669","#94a3b8"];
 const stamp = (date:string)=>localTime(date,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"});
 
 export function DashboardAnalytics({initial,scope,canSellReports,canCatalog}:{initial:Snapshot|null;scope:string;canSellReports:boolean;canCatalog:boolean}) {

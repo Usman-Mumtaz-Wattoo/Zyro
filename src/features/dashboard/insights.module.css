@@ -9,7 +9,7 @@
 .kpi span { color: var(--muted); font-size: 11px; font-weight: 600; }
 .kpi strong { font-size: 20px; font-weight: 720; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .kpi small { color: var(--muted); font-size: 11px; }
-.up { color: #0f9d6e; } .down { color: var(--danger); }
+.up { color: var(--success); } .down { color: var(--danger); }
 .row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
 .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .card { min-width: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-sm); }

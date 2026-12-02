@@ -706,3 +706,122 @@ td a:hover { text-decoration: underline; }
 .inline-field{display:flex;gap:6px}.inline-field input{flex:1}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;align-items:end}
 .form-grid .button{justify-self:start}
+
+
+/* =====================================================================================================================
+   ZYRO business dashboard theme: Deep Navy + Electric Blue + Emerald.
+   Everything below is scoped to .app-shell (the business workspace) so the public website, login and onboarding
+   keep their own look. Semantic --dashboard-* tokens feed the shared --bg/--surface/--accent names inside the shell.
+   ===================================================================================================================== */
+.app-shell {
+  color-scheme: light;
+  --dashboard-bg: #f8fafc; --dashboard-surface: #ffffff; --dashboard-surface-elevated: #ffffff; --dashboard-surface-subtle: #f1f5f9;
+  --dashboard-sidebar: #0f172a;
+  --dashboard-text-primary: #0f172a; --dashboard-text-secondary: #475569; --dashboard-text-muted: #64748b;
+  --dashboard-accent: #2563eb; --dashboard-accent-hover: #1d4ed8; --dashboard-accent-text: #1d4ed8; --dashboard-accent-soft: #eff6ff;
+  --dashboard-border: #e2e8f0; --dashboard-border-strong: #cbd5e1; --dashboard-input-bg: #ffffff;
+  --dashboard-success: #059669; --dashboard-success-soft: #ecfdf5; --dashboard-warning: #d97706; --dashboard-warning-soft: #fffbeb; --dashboard-danger: #dc2626; --dashboard-danger-soft: #fef2f2;
+  --dashboard-shadow-sm: 0 1px 2px rgba(15, 23, 42, .05); --dashboard-shadow-md: 0 6px 20px rgba(15, 23, 42, .08); --dashboard-shadow-lg: 0 20px 50px rgba(15, 23, 42, .16);
+}
+html.dark .app-shell {
+  color-scheme: dark;
+  --dashboard-bg: #0b1220; --dashboard-surface: #172337; --dashboard-surface-elevated: #1e293b; --dashboard-surface-subtle: #131e31;
+  --dashboard-sidebar: #080f1d;
+  --dashboard-text-primary: #f1f5f9; --dashboard-text-secondary: #cbd5e1; --dashboard-text-muted: #94a3b8;
+  --dashboard-accent: #3b82f6; --dashboard-accent-hover: #60a5fa; --dashboard-accent-text: #93c5fd; --dashboard-accent-soft: #172d4d;
+  --dashboard-border: #334155; --dashboard-border-strong: #475569; --dashboard-input-bg: #172337;
+  --dashboard-success: #10b981; --dashboard-success-soft: #12372d; --dashboard-warning: #fbbf24; --dashboard-warning-soft: rgba(251, 191, 36, .12); --dashboard-danger: #f87171; --dashboard-danger-soft: rgba(248, 113, 113, .12);
+  --dashboard-shadow-sm: 0 1px 2px rgba(0, 0, 0, .3); --dashboard-shadow-md: 0 10px 28px rgba(0, 0, 0, .35); --dashboard-shadow-lg: 0 24px 60px rgba(0, 0, 0, .5);
+}
+.app-shell {
+  --bg: var(--dashboard-bg); --surface: var(--dashboard-surface); --surface-raised: var(--dashboard-surface-elevated); --surface-subtle: var(--dashboard-surface-subtle);
+  --text: var(--dashboard-text-primary); --muted: var(--dashboard-text-muted); --line: var(--dashboard-border); --line-strong: var(--dashboard-border-strong);
+  --accent: var(--dashboard-accent); --accent-strong: var(--dashboard-accent-hover); --accent-soft: var(--dashboard-accent-soft);
+  --success: var(--dashboard-success); --warning: var(--dashboard-warning); --danger: var(--dashboard-danger);
+  --sidebar: var(--dashboard-sidebar); --shadow-sm: var(--dashboard-shadow-sm); --shadow-md: var(--dashboard-shadow-md); --shadow-lg: var(--dashboard-shadow-lg);
+}
+html:has(.app-shell) { background: #f8fafc; }
+html.dark:has(.app-shell) { background: #0b1220; }
+
+/* Sidebar: solid deep navy, restrained blue active state */
+.app-shell .app-sidebar { background: var(--dashboard-sidebar); border-right: 1px solid rgba(148, 163, 184, .14); box-shadow: none; }
+.app-shell .sidebar-brand { border-bottom-color: rgba(148, 163, 184, .14); }
+.app-shell .brand-mark { background: #2563eb; box-shadow: none; border-radius: 9px; }
+.app-shell .brand-copy small { color: #94a3b8; }
+.app-shell .nav-group h2 { color: #64748b; }
+.app-shell .nav-item { color: #cbd5e1; border-radius: 8px; font-weight: 500; }
+.app-shell .nav-item svg { color: #64748b; }
+.app-shell .nav-item:hover { background: rgba(148, 163, 184, .1); color: #fff; }
+.app-shell .nav-item:hover svg { color: #cbd5e1; }
+.app-shell .nav-item.active { color: #fff; background: rgba(59, 130, 246, .16); border-left-color: #3b82f6; font-weight: 600; }
+.app-shell .nav-item.active svg { color: #60a5fa; }
+.app-shell .nav-badge { border-color: rgba(16, 185, 129, .3); background: rgba(16, 185, 129, .12); color: #34d399; }
+.app-shell .sidebar-footer { border-top-color: rgba(148, 163, 184, .14); background: rgba(0, 0, 0, .18); }
+.app-shell .user-card { border-color: rgba(148, 163, 184, .16); background: rgba(148, 163, 184, .07); }
+.app-shell .user-avatar { border-color: rgba(96, 165, 250, .35); background: rgba(59, 130, 246, .2); color: #bfdbfe; }
+.app-shell .sidebar-nav a:focus-visible { outline: 2px solid #60a5fa; }
+.app-shell .role-pill { border-color: color-mix(in srgb, var(--accent) 30%, transparent); background: var(--accent-soft); color: var(--dashboard-accent-text); }
+.app-shell .app-topbar { background: var(--dashboard-surface); border-bottom: 1px solid var(--dashboard-border); }
+.app-shell .app-topbar .quick-sale { border-radius: 8px; background: #2563eb; }
+.app-shell .app-topbar .quick-sale:hover { background: #1d4ed8; filter: none; }
+.app-shell .theme-toggle { border-radius: 8px; width: 36px; height: 36px; }
+
+/* Surfaces */
+.app-shell .setup-card, .app-shell .panel { border-radius: 12px; box-shadow: var(--dashboard-shadow-sm); }
+.app-shell .metric-card { border-radius: 12px; }
+.app-shell .metric-card:after { display: none; }
+.app-shell .metric-icon { background: var(--dashboard-accent-soft); color: var(--accent); }
+.app-shell .notice, .app-shell .feedback { border-color: color-mix(in srgb, var(--accent) 25%, transparent); background: var(--dashboard-accent-soft); color: var(--text); }
+.app-shell .small-note, .app-shell .muted { color: var(--dashboard-text-muted); }
+.app-shell .workspace > .eyebrow, .app-shell .dashboard-heading .eyebrow { color: var(--dashboard-accent-text); }
+
+/* Buttons: solid electric blue, one clear primary per screen */
+.app-shell .button { border-radius: 8px; background: #2563eb; border-color: #2563eb; box-shadow: var(--dashboard-shadow-sm); color: #fff; font-weight: 600; }
+.app-shell .button:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; filter: none; transform: none; box-shadow: var(--dashboard-shadow-sm); }
+html.dark .app-shell .button:hover:not(:disabled) { background: #3b82f6; border-color: #3b82f6; }
+.app-shell .button:active { transform: none; }
+.app-shell .button:disabled { opacity: .55; cursor: not-allowed; }
+.app-shell .button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app-shell .button.secondary { background: var(--dashboard-surface); border-color: var(--dashboard-border-strong); color: var(--text); box-shadow: none; }
+.app-shell .button.secondary:hover:not(:disabled) { background: var(--dashboard-accent-soft); border-color: var(--accent); color: var(--dashboard-accent-text); }
+.app-shell .button.danger { background: #dc2626; border-color: #dc2626; }
+.app-shell .button.danger:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; }
+
+/* Forms */
+.app-shell input:not([type="checkbox"]):not([type="hidden"]), .app-shell select, .app-shell textarea { background: var(--dashboard-input-bg); border-color: var(--dashboard-border-strong); color: var(--text); border-radius: 8px; }
+.app-shell input::placeholder, .app-shell textarea::placeholder { color: var(--dashboard-text-muted); opacity: .8; }
+.app-shell input:not([type="checkbox"]):not([type="hidden"]):focus, .app-shell select:focus, .app-shell textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.app-shell input:disabled, .app-shell select:disabled, .app-shell textarea:disabled { background: var(--dashboard-surface-subtle); color: var(--dashboard-text-muted); cursor: not-allowed; }
+.app-shell [aria-invalid="true"] { border-color: var(--danger) !important; }
+.app-shell .tax-authority-form input.tax-switch { border-color: var(--dashboard-border-strong); background: var(--dashboard-border-strong); }
+.app-shell .tax-authority-form input.tax-switch:checked { border-color: #2563eb; background: #2563eb; }
+.app-shell .tax-configuration-notice { border-color: color-mix(in srgb, var(--accent) 28%, transparent); background: var(--dashboard-accent-soft); color: var(--text); }
+.app-shell .tax-status.is-connected, .dark .app-shell .tax-status.is-connected { border-color: color-mix(in srgb, var(--success) 40%, transparent); background: var(--dashboard-success-soft); color: var(--success); }
+
+/* Tables */
+.app-shell .table-wrap { border-radius: 12px; box-shadow: var(--dashboard-shadow-sm); }
+.app-shell thead { background: var(--dashboard-surface-subtle); }
+.app-shell th { color: var(--dashboard-text-secondary); }
+.app-shell th, .app-shell td { border-bottom-color: var(--dashboard-border); }
+.app-shell tbody tr:hover { background: var(--dashboard-surface-subtle); }
+.app-shell td a { color: var(--dashboard-accent-text); }
+.app-shell .pagination a { border-radius: 8px; }
+.app-shell .pagination a:hover { border-color: var(--accent); color: var(--dashboard-accent-text); background: var(--dashboard-accent-soft); }
+.app-shell .error { color: var(--danger); }
+.app-shell .dashboard-shortcuts a:hover { border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--dashboard-accent-soft); color: var(--dashboard-accent-text); }
+.app-shell .category-list a:hover { background: var(--dashboard-accent-soft); color: var(--dashboard-accent-text); }
+.app-shell .invite-link code { background: var(--dashboard-accent-soft); }
+
+/* POS terminal: prices blue, stock health green/amber/red, total emphasised */
+.app-shell .product-tile { border-radius: 10px; }
+.app-shell .product-tile:hover:not(:disabled) { transform: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+.app-shell .product-tile b { color: var(--dashboard-accent-text); font-size: 13px; }
+.app-shell .product-tile .stock-badge { color: var(--success); }
+.app-shell .product-tile .stock-badge.low { color: var(--warning); }
+.app-shell .product-tile .stock-badge.out { color: var(--danger); }
+.app-shell .category-chips button { border-radius: 8px; }
+.app-shell .category-chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.app-shell .cart-panel { border-radius: 12px; }
+.app-shell .total-row strong { color: var(--text); font-size: 18px; }
+.app-shell .checkout-submit .button { min-height: 44px; font-size: 14px; }
+.app-shell .receipt-confirmation h2 { color: var(--success); }

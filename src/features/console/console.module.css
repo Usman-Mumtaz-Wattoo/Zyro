@@ -1,18 +1,18 @@
 /* ZYRO Control Center design system. Scoped to the platform console only. */
 .root {
-  --c-bg: #eef3f8; --c-sidebar: #071226; --c-surface: #ffffff; --c-raised: #ffffff; --c-subtle: #f2f6fb; --c-hover: #eaf1f9;
-  --c-text: #102340; --c-text-2: #2c4160; --c-muted: #5b6f88; --c-faint: #93a4b9;
-  --c-border: #dbe5f0; --c-border-strong: #c3d3e5;
-  --c-accent: #1f6bf2; --c-accent-hover: #1557d6; --c-accent-soft: rgba(31, 107, 242, 0.09); --c-accent-text: #1452c4; --c-on-accent: #ffffff;
-  --c-ice: #9ed8ff; --c-glow: rgba(47, 124, 246, 0.35);
-  --c-green: #12855a; --c-green-soft: rgba(18, 133, 90, 0.1);
-  --c-amber: #a86a06; --c-amber-soft: rgba(196, 128, 14, 0.11);
-  --c-orange: #b5531a; --c-orange-soft: rgba(201, 98, 32, 0.1);
-  --c-red: #cf2e45; --c-red-soft: rgba(207, 46, 69, 0.09);
-  --c-blue: #1f6bf2; --c-blue-soft: rgba(31, 107, 242, 0.09);
-  --c-gray-soft: rgba(91, 111, 136, 0.1);
-  --c-chart-1: #1f6bf2; --c-chart-2: #93a4b9; --c-chart-3: #12a06b; --c-chart-4: #e0475c;
-  --c-shadow-sm: 0 1px 2px rgba(16, 35, 64, 0.05), 0 1px 1px rgba(16, 35, 64, 0.03); --c-shadow-md: 0 10px 30px rgba(16, 35, 64, 0.1); --c-shadow-lg: 0 24px 60px rgba(9, 21, 38, 0.22);
+  --c-bg: #f8fafc; --c-sidebar: #0f172a; --c-surface: #ffffff; --c-raised: #ffffff; --c-subtle: #f1f5f9; --c-hover: #f1f5f9;
+  --c-text: #0f172a; --c-text-2: #475569; --c-muted: #64748b; --c-faint: #94a3b8;
+  --c-border: #e2e8f0; --c-border-strong: #cbd5e1;
+  --c-accent: #2563eb; --c-accent-hover: #1d4ed8; --c-accent-soft: #eff6ff; --c-accent-text: #1d4ed8; --c-on-accent: #ffffff;
+  --c-ice: #93c5fd; --c-glow: transparent;
+  --c-green: #059669; --c-green-soft: #ecfdf5;
+  --c-amber: #b45309; --c-amber-soft: rgba(217, 119, 6, 0.1);
+  --c-orange: #c2410c; --c-orange-soft: rgba(234, 88, 12, 0.09);
+  --c-red: #dc2626; --c-red-soft: rgba(220, 38, 38, 0.08);
+  --c-blue: #2563eb; --c-blue-soft: #eff6ff;
+  --c-gray-soft: rgba(100, 116, 139, 0.1);
+  --c-chart-1: #2563eb; --c-chart-2: #94a3b8; --c-chart-3: #059669; --c-chart-4: #dc2626;
+  --c-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05); --c-shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08); --c-shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.18);
   --c-radius: 10px; --c-radius-sm: 8px; --c-radius-lg: 14px;
   --c-font: Inter, "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --c-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -20,22 +20,21 @@
   display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100svh;
   background: var(--c-bg); color: var(--c-text); font-family: var(--c-font); font-size: 13.5px; line-height: 1.5;
   -webkit-font-smoothing: antialiased; transition: grid-template-columns 0.18s ease;
-  background-image: radial-gradient(900px 420px at 100% -10%, rgba(47, 124, 246, 0.08), transparent 60%);
 }
 :global(html.dark) .root {
-  --c-bg: #060d1a; --c-sidebar: #040a15; --c-surface: #0c1729; --c-raised: #12203a; --c-subtle: #0f1c32; --c-hover: #142540;
-  --c-text: #f0f5fa; --c-text-2: #c9d7e6; --c-muted: #93a8c0; --c-faint: #5f7590;
-  --c-border: #1c2e4a; --c-border-strong: #2a4062;
-  --c-accent: #4f97ff; --c-accent-hover: #6aa8ff; --c-accent-soft: rgba(79, 151, 255, 0.14); --c-accent-text: #9ed8ff; --c-on-accent: #ffffff;
-  --c-glow: rgba(79, 151, 255, 0.45);
-  --c-green: #3fd08f; --c-green-soft: rgba(63, 208, 143, 0.12);
-  --c-amber: #f1b44a; --c-amber-soft: rgba(241, 180, 74, 0.13);
-  --c-orange: #f2955a; --c-orange-soft: rgba(242, 149, 90, 0.13);
-  --c-red: #ff6b80; --c-red-soft: rgba(255, 107, 128, 0.13);
-  --c-blue: #6aa8ff; --c-blue-soft: rgba(106, 168, 255, 0.13);
-  --c-gray-soft: rgba(147, 168, 192, 0.12);
-  --c-chart-1: #4f97ff; --c-chart-2: #5f7590; --c-chart-3: #3fd08f; --c-chart-4: #ff6b80;
-  --c-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --c-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.4); --c-shadow-lg: 0 24px 70px rgba(0, 0, 0, 0.55);
+  --c-bg: #0b1220; --c-sidebar: #080f1d; --c-surface: #172337; --c-raised: #1e293b; --c-subtle: #131e31; --c-hover: #1e293b;
+  --c-text: #f1f5f9; --c-text-2: #cbd5e1; --c-muted: #94a3b8; --c-faint: #64748b;
+  --c-border: #334155; --c-border-strong: #475569;
+  --c-accent: #3b82f6; --c-accent-hover: #60a5fa; --c-accent-soft: #172d4d; --c-accent-text: #93c5fd; --c-on-accent: #ffffff;
+  --c-glow: transparent;
+  --c-green: #10b981; --c-green-soft: #12372d;
+  --c-amber: #fbbf24; --c-amber-soft: rgba(251, 191, 36, 0.13);
+  --c-orange: #fb923c; --c-orange-soft: rgba(251, 146, 60, 0.13);
+  --c-red: #f87171; --c-red-soft: rgba(248, 113, 113, 0.14);
+  --c-blue: #60a5fa; --c-blue-soft: #172d4d;
+  --c-gray-soft: rgba(148, 163, 184, 0.13);
+  --c-chart-1: #3b82f6; --c-chart-2: #64748b; --c-chart-3: #10b981; --c-chart-4: #f87171;
+  --c-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3); --c-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.35); --c-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
 .root *, .root *::before, .root *::after { box-sizing: border-box; }
@@ -513,3 +512,67 @@ a.kpi { transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.
 @media (max-width: 900px) { .subNav { position: static; grid-auto-flow: column; overflow-x: auto; } .subNavItem { white-space: nowrap; } }
 .themeToggle { width: 38px; height: 38px; border: 1px solid var(--c-border-strong); border-radius: 999px; background: var(--c-surface); color: var(--c-accent); box-shadow: var(--c-shadow-sm); }
 .themeToggle:hover { border-color: var(--c-accent); background: var(--c-accent-soft); color: var(--c-accent); box-shadow: 0 0 0 4px var(--c-accent-soft); }
+
+
+/* ===================== ZYRO dashboard system v2: Deep Navy + Electric Blue + Emerald ===================== */
+/* Restrained, solid surfaces: no glows, neon or glass. Tokens above carry both themes. */
+.sidebar { background: var(--c-sidebar); border-right: 1px solid rgba(148, 163, 184, 0.14); color: #e2e8f0; }
+.brand { border-bottom: 1px solid rgba(148, 163, 184, 0.14); }
+.brandTag { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+.navLabel { color: #64748b; }
+.navItem { border-radius: 8px; height: 36px; padding: 0 12px; color: #cbd5e1; font-weight: 500; }
+.navItem svg { color: #64748b; }
+.navItem:hover { background: rgba(148, 163, 184, 0.1); color: #fff; }
+.navItem:hover svg { color: #cbd5e1; }
+.navActive, .navActive:hover { background: rgba(59, 130, 246, 0.16); color: #fff; box-shadow: inset 2px 0 0 #3b82f6; }
+.navActive svg, .navActive:hover svg { color: #60a5fa; }
+.sidebarFoot { border-top: 1px solid rgba(148, 163, 184, 0.14); color: #94a3b8; }
+.envPill { background: rgba(251, 191, 36, 0.14); color: #fbbf24; }
+.collapsed .navItem { width: 40px; }
+.collapsed .navGroup + .navGroup { border-top-color: rgba(148, 163, 184, 0.14); }
+.topbar { background: var(--c-surface); backdrop-filter: none; }
+.searchTrigger { border-radius: 8px; box-shadow: none; }
+.searchTrigger:hover { box-shadow: 0 0 0 3px var(--c-accent-soft); }
+.kbd { border-radius: 6px; }
+.avatar { border-radius: 999px; background: #2563eb; color: #fff; }
+.pageTitle { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; }
+.kpiValue { font-weight: 700; font-size: 24px; letter-spacing: -0.03em; }
+.btn { border-radius: 8px; font-weight: 600; letter-spacing: 0; }
+.btn:hover:not(:disabled):not([aria-disabled="true"]) { transform: none; }
+.btn:active:not(:disabled) { transform: none; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.primary { background: #2563eb; color: #fff; border-color: #2563eb; box-shadow: var(--c-shadow-sm); }
+.primary:hover { background: #1d4ed8; border-color: #1d4ed8; box-shadow: var(--c-shadow-sm); }
+.secondary { background: var(--c-surface); border-color: var(--c-border-strong); box-shadow: none; }
+.secondary:hover { border-color: var(--c-accent); color: var(--c-accent-text); box-shadow: none; background: var(--c-accent-soft); }
+.danger { background: #dc2626; box-shadow: var(--c-shadow-sm); }
+.danger:hover { background: #b91c1c; filter: none; box-shadow: var(--c-shadow-sm); }
+:global(html.dark) .root .primary { background: #2563eb; color: #fff; border-color: #2563eb; box-shadow: none; }
+:global(html.dark) .root .primary:hover { background: #3b82f6; border-color: #3b82f6; }
+:global(html.dark) .root .secondary { background: var(--c-surface); border-color: var(--c-border-strong); color: var(--c-text); }
+:global(html.dark) .root .secondary:hover { border-color: var(--c-accent); color: #fff; background: var(--c-accent-soft); }
+:global(html.dark) .root .danger { background: #dc2626; }
+.tabs { border-radius: 10px; box-shadow: none; }
+.tab { border-radius: 7px; }
+.tabActive { background: var(--c-accent-soft); color: var(--c-accent-text) !important; }
+.segmented, .segmented a { border-radius: 8px; }
+.subNavItem { border-radius: 8px; }
+.kpi::after { background: var(--c-accent); }
+.root.root .input, .root.root .select, .dialog.dialog .input, .dialog.dialog .select, .root.root .textarea, .dialog.dialog .textarea { border-radius: 8px; background: var(--c-surface); }
+.root.root .searchBox .input { border-radius: 8px; }
+.dialog { border-radius: 14px; }
+.dialogFooter { border-radius: 0 0 14px 14px; }
+.dialogIcon { background: var(--c-accent-soft); }
+.hero { background: linear-gradient(135deg, #0f172a 0%, #172554 100%); box-shadow: var(--c-shadow-md); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 16px; }
+.hero::after { display: none; }
+.hero .kicker, .heroTitle em { color: #93c5fd; }
+.hero .primary { background: #2563eb; color: #fff; box-shadow: none; }
+.hero .secondary { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.28); box-shadow: none; backdrop-filter: none; }
+.hero .secondary:hover { background: rgba(255, 255, 255, 0.14); border-color: #93c5fd; box-shadow: none; }
+.themeToggle { border-radius: 8px; box-shadow: none; }
+.themeToggle:hover { box-shadow: none; }
+
+/* Shared feature modules (businesses, subscriptions) read the global token names; map them to the console palette inside the console only. */
+.root { --bg: var(--c-surface); --surface: var(--c-surface); --surface-raised: var(--c-raised); --surface-subtle: var(--c-subtle); --text: var(--c-text); --muted: var(--c-muted);
+  --line: var(--c-border); --line-strong: var(--c-border-strong); --accent: var(--c-accent); --accent-strong: var(--c-accent-hover); --accent-soft: var(--c-accent-soft);
+  --success: var(--c-green); --warning: var(--c-amber); --danger: var(--c-red); }

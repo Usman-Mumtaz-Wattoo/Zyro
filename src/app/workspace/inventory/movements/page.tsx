@@ -48,7 +48,7 @@ export default async function StockMovements({ searchParams }: { searchParams: P
       {items.map(m => { const p = product.get(m.product_id); const d = Number(m.quantity_delta); return <tr key={m.id}>
         <td>{new Date(m.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" })}</td>
         <td>{p ? `${p.name} (${p.sku})` : "Unknown product"}</td><td>{branchName.get(m.branch_id) ?? "Branch"}</td>
-        <td style={{ color: d > 0 ? "#0f9d6e" : "var(--danger)", fontWeight: 650 }}>{d > 0 ? `+${d}` : d}</td><td>{m.quantity_after}</td><td>{m.reason}</td></tr>; })}
+        <td style={{ color: d > 0 ? "var(--success)" : "var(--danger)", fontWeight: 650 }}>{d > 0 ? `+${d}` : d}</td><td>{m.quantity_after}</td><td>{m.reason}</td></tr>; })}
     </tbody></table>{!items.length && <p className="empty-state">No stock movements match these filters.</p>}</div>
     <nav className="pagination" aria-label="Movement pages">{page > 1 && <Link href={link(page - 1)}>← Previous</Link>}<span>Page {page}</span>{hasNextPage && <Link href={link(page + 1)}>Next →</Link>}</nav>
   </main>;

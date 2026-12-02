@@ -6,7 +6,7 @@
 .filters button[aria-pressed=true] { background: var(--accent); color: #fff; }
 .status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
 .status i, .payment li i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-.status i[data-active=true] { background: #14a781; }
+.status i[data-active=true] { background: var(--success); }
 .chartPanel { padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-sm); color: var(--text); }
 .chartPanel h2, .card h2 { margin: 0; font-size: 13px; font-weight: 680; letter-spacing: -.01em; }
 .chartHeader span, .axis, .chartPanel p, .readout span { color: var(--muted); font-size: 11px; }
