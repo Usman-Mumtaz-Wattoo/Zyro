@@ -84,9 +84,10 @@ export async function changePlan(_state: CheckoutState, form: FormData): Promise
 export async function cancelScheduledChange() {
   const { client, organizationId, role } = await requireWorkspace();
   if (role !== "OWNER") redirect("/workspace");
-  await client.rpc("tenant_cancel_scheduled_change", { p_org: organizationId });
+  const { error } = await client.rpc("tenant_cancel_scheduled_change", { p_org: organizationId });
+  if (error) redirect("/workspace/billing?notice=cancel-change-failed");
   revalidatePath("/workspace", "layout");
-  redirect("/workspace/billing");
+  redirect("/workspace/billing?notice=change-cancelled");
 }
 
 export async function startTrial() {
@@ -116,8 +117,19 @@ export async function refreshPayments() {
   const { client, organizationId, role } = await requireWorkspace();
   if (role !== "OWNER") redirect("/workspace");
   const history = await client.rpc("tenant_payment_history", { p_org: organizationId });
+  if (history.error) redirect("/workspace/billing?notice=refresh-failed");
   const rows = (Array.isArray(history.data) ? history.data : []) as { reference: string | null; status: string }[];
-  for (const row of rows.filter(r => r.reference && ["PENDING", "PROCESSING"].includes(r.status)).slice(0, 5)) await reconcile(row.reference!, "manual_check");
+  const pending = rows.filter(r => r.reference && ["PENDING", "PROCESSING"].includes(r.status)).slice(0, 5);
+  let failed = false;
+  for (const row of pending) {
+    try {
+      const result = await reconcile(row.reference!, "manual_check");
+      if (result.error) failed = true;
+    } catch {
+      failed = true;
+    }
+  }
   revalidatePath("/workspace", "layout");
-  redirect("/workspace/billing?notice=refreshed");
+  const notice = failed ? "refresh-failed" : pending.length ? "refreshed" : "nothing-to-refresh";
+  redirect(`/workspace/billing?notice=${notice}`);
 }

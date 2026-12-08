@@ -1,0 +1,168 @@
+.section {
+  --showcase-surface: #101e32;
+  --showcase-edge: #334d6c;
+  --showcase-muted: #b2c6de;
+  --showcase-accent: #a5d8ff;
+  --showcase-active: #1a3859;
+  --showcase-shadow: #030a14aa;
+  padding: clamp(70px, 8vw, 124px) clamp(16px, 5vw, 90px);
+  color: #f5f9ff;
+  background: radial-gradient(ellipse at 50% 28%, #153356 0%, #0b1b30 47%, #081424 78%);
+}
+
+.heading,
+.showcase {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+.heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin-bottom: 28px;
+}
+
+.kicker {
+  color: var(--showcase-accent);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.heading h2 {
+  max-width: 20ch;
+  margin-block: 10px;
+  font-size: clamp(32px, 4vw, 58px);
+  line-height: 1.06;
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+
+.heading p { color: var(--showcase-muted); line-height: 1.55; }
+
+.themeSwitch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--showcase-edge);
+  border-radius: 14px;
+  background: var(--showcase-surface);
+}
+
+.themeSwitch button,
+.screenPicker button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: var(--showcase-muted);
+  font-size: 14px;
+  white-space: nowrap;
+  transition: background-color .18s, color .18s;
+}
+
+.themeSwitch button[aria-pressed="true"],
+.screenPicker button[aria-current="true"] {
+  color: var(--showcase-accent);
+  background: var(--showcase-active);
+}
+
+.showcase {
+  padding: clamp(8px, 1.3vw, 16px);
+  border: 1px solid var(--showcase-edge);
+  border-radius: clamp(16px, 2vw, 28px);
+  background: var(--showcase-surface);
+  box-shadow: inset 0 1px 0 #a9d8ff29, 0 30px 80px -25px var(--showcase-shadow);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px 10px;
+}
+
+.position { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; }
+.activeTitle { font-weight: 700; letter-spacing: -.015em; }
+.count { color: var(--showcase-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.controls { display: flex; flex: none; gap: 6px; }
+.controls button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--showcase-edge);
+  border-radius: 12px;
+  color: var(--showcase-accent);
+  transition: background-color .18s;
+}
+
+.controls button:disabled { opacity: .4; cursor: default; }
+.controls button:hover:not(:disabled),
+.themeSwitch button:hover,
+.screenPicker button:hover { background: var(--showcase-active); color: var(--showcase-accent); }
+
+.track {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border: 1px solid var(--showcase-edge);
+  border-radius: 12px;
+}
+
+.track:focus-visible,
+.screenPicker button:focus-visible { outline: 2px solid #5595e8; outline-offset: -3px; }
+
+.slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.screenshotFrame { position: relative; aspect-ratio: 2 / 1; background: #0d1522; }
+.screenshotFrame[data-theme="light"] { background: #f7f8fa; }
+.screenshot { object-fit: contain; }
+
+.screenPicker {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-top: 10px;
+  scrollbar-width: thin;
+}
+
+.screenPicker button {
+  flex: 1 0 auto;
+  border: 1px solid transparent;
+  font-weight: 650;
+}
+
+.screenPicker button[aria-current="true"] { border-color: var(--showcase-edge); }
+
+:global(html.light) .section {
+  --showcase-surface: #f9fbff;
+  --showcase-edge: #becfe4;
+  --showcase-muted: #45617e;
+  --showcase-accent: #184e87;
+  --showcase-active: #dcecff;
+  --showcase-shadow: #31577c44;
+  color: #142b4c;
+  background: radial-gradient(ellipse at 50% 28%, #dcecff 0%, #eef5ff 56%, #f5f9ff 82%);
+}
+
+@media (max-width: 600px) {
+  .heading { margin-bottom: 18px; }
+  .screenPicker button { justify-content: flex-start; padding-inline: 10px; font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track { scroll-behavior: auto; }
+  .section button { transition: none; }
+}

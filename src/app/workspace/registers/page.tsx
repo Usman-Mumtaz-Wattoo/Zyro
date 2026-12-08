@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { Landmark } from "lucide-react";
@@ -13,12 +14,12 @@ type Session = { id: string; branch_name: string; branch_id: string; opened_at: 
 const money = (v: number | string) => formatMoney(BigInt(v));
 const when = (v: string) => new Date(v).toLocaleString("en-PK", { timeZone: "Asia/Karachi" });
 
-export default async function RegistersPage({ searchParams }: { searchParams: Promise<{ page?: string; error?: string; ok?: string }> }) {
+export default async function RegistersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ws = await requireWorkspace();
   if (!ws.can(["pos.sell", "reports.read"])) return <main className="workspace workspace-panel"><p role="alert" className="error">You do not have access to registers.</p></main>;
   const { client, organizationId } = ws;
   const canSell = ws.can("pos.sell");
-  const f = await searchParams;
+  const f = singleValueParams(await searchParams);
   const page = Math.max(1, Math.min(10000, Number.parseInt(f.page ?? "1", 10) || 1));
   const [branches, res] = await Promise.all([
     accessibleBranches(client, organizationId),

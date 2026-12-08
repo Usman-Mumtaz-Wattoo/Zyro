@@ -23,6 +23,7 @@ function prepareWindowsRouteFolders() {
     }
   }
   mkdirSync(join(output, "server", "app", "_not-found.segments", "_not-found"), { recursive: true });
+  mkdirSync(join(output, "server", "app", "_global-error.segments", "_global-error"), { recursive: true });
 }
 
 const config: NextConfig = {

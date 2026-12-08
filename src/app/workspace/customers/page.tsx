@@ -1,10 +1,11 @@
+import { singleValueParams } from "@/lib/query-params";
 import { ContactRound as SectionIcon } from "lucide-react";
 import Link from "next/link";
 import{requireWorkspace}from"@/lib/permissions/workspace";
 import{CustomerForm}from"@/features/customers/customer-form";
 import { getPageRange, getPageWindow } from "@/lib/page-window";
-export default async function Customers({searchParams}:{searchParams:Promise<{q?:string;page?:string}>}){
- const{client,organizationId}=await requireWorkspace("sales.read");const p=await searchParams;const q=(p.q??"").trim().slice(0,100);const page=Math.max(1,Number.parseInt(p.page??"1",10)||1);
+export default async function Customers({searchParams}:{searchParams: Promise<Record<string, string | string[] | undefined>>}){
+ const{client,organizationId}=await requireWorkspace("sales.read");const p=singleValueParams(await searchParams);const q=(p.q??"").trim().slice(0,100);const page=Math.max(1,Number.parseInt(p.page??"1",10)||1);
  let query=client.from("customers").select("id,full_name,phone,email,created_at").eq("organization_id",organizationId).order("full_name").order("id").range(...getPageRange(page));
  if(q)query=query.ilike("full_name",`%${q.replace(/[\\%_]/g,"\\$&")}%`);
  const{data,error}=await query;if(error)throw new Error("Unable to load customers");const{items:customers,hasNextPage}=getPageWindow(data??[]);

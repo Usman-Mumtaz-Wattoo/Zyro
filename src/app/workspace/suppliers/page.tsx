@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { Store } from "lucide-react";
 import { requireWorkspace } from "@/lib/permissions/workspace";
@@ -21,9 +22,9 @@ function Fields({ s }: { s?: Supplier }) {
   </>;
 }
 
-export default async function SuppliersPage({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; status?: string; error?: string; ok?: string }> }) {
+export default async function SuppliersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { client, organizationId } = await requireWorkspace("inventory.write");
-  const f = await searchParams;
+  const f = singleValueParams(await searchParams);
   const status = f.status === "active" || f.status === "inactive" ? f.status : "";
   const search = (f.q ?? "").slice(0, 80);
   const page = Math.max(1, Math.min(10000, Number.parseInt(f.page ?? "1", 10) || 1));

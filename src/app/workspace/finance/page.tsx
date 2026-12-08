@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { Wallet } from "lucide-react";
@@ -13,23 +14,23 @@ type Expense = { id: string; expense_date: string; amount_minor: number | string
 type Summary = { sales_minor: number | string; tax_minor: number | string; refunds_minor: number | string; expenses_minor: number | string; by_category: { category: string; amount_minor: number | string }[]; net_before_cogs_minor: number | string | null };
 const money = (v: number | string) => formatMoney(BigInt(v));
 
-export default async function FinancePage({ searchParams }: { searchParams: Promise<{ page?: string; branch?: string; from?: string; to?: string; error?: string; ok?: string }> }) {
+export default async function FinancePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ws = await requireWorkspace();
   if (!ws.can(["finance.write", "reports.read"])) return <main className="workspace workspace-panel"><p role="alert" className="error">You do not have access to finance.</p></main>;
   const { client, organizationId } = ws;
   const canWrite = ws.can("finance.write");
-  const f = await searchParams;
+  const f = singleValueParams(await searchParams);
   const branches = await accessibleBranches(client, organizationId);
   const branch = branches.some(b => b.id === f.branch) ? f.branch! : "";
   const { from, to, invalidDate, invalidOrder } = parseSaleDateRange(f.from, f.to);
-  const range = !invalidDate && !invalidOrder ? { from: from || null, to: to || null } : { from: null, to: null };
+  const okRange = !invalidDate && !invalidOrder;
   const page = Math.max(1, Math.min(10000, Number.parseInt(f.page ?? "1", 10) || 1));
-  const [summaryRes, listRes] = await Promise.all([
-    client.rpc("finance_summary", { p_organization_id: organizationId, p_branch_id: branch || null, p_from: range.from, p_to: range.to }),
-    client.rpc("expense_list", { p_organization_id: organizationId, p_branch_id: branch || null, p_category_id: null, p_from: range.from, p_to: range.to, p_limit: PAGE_SIZE + 1, p_offset: (page - 1) * PAGE_SIZE }),
-  ]);
+  const [summaryRes, listRes] = okRange ? await Promise.all([
+    client.rpc("finance_summary", { p_organization_id: organizationId, p_branch_id: branch || null, p_from: from || null, p_to: to || null }),
+    client.rpc("expense_list", { p_organization_id: organizationId, p_branch_id: branch || null, p_category_id: null, p_from: from || null, p_to: to || null, p_limit: PAGE_SIZE + 1, p_offset: (page - 1) * PAGE_SIZE }),
+  ]) : [{ data: null, error: null }, { data: null, error: null }];
   if (summaryRes.error || listRes.error) throw new Error("Unable to load finance");
-  const summary = summaryRes.data as Summary;
+  const summary = summaryRes.data as Summary | null;
   const { items, hasNextPage } = getPageWindow((listRes.data ?? []) as Expense[]);
   const link = (n: number) => `?${new URLSearchParams({ page: String(n), branch, from: from ?? "", to: to ?? "" })}`;
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
@@ -44,14 +45,14 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     </form>
     {invalidDate && <p role="alert" className="error">Enter valid calendar dates for the filter.</p>}
     {invalidOrder && <p role="alert" className="error">The start date must be on or before the end date.</p>}
-    <section className="metric-grid">
+    {summary && <section className="metric-grid">
       <StatCard label="Sales (incl. tax)" value={money(summary.sales_minor)} />
       <StatCard label="Tax collected" value={money(summary.tax_minor)} />
       <StatCard label="Refunds" value={money(summary.refunds_minor)} />
       <StatCard label="Expenses" value={money(summary.expenses_minor)} />
       {summary.net_before_cogs_minor !== null && <StatCard label="Sales less tax, refunds and expenses" value={money(summary.net_before_cogs_minor)} hint="Before cost of goods sold" />}
-    </section>
-    {!!summary.by_category.length && <section className="setup-card"><h2>Expenses by category</h2><ul>{summary.by_category.map(c => <li key={c.category}>{c.category}: {money(c.amount_minor)}</li>)}</ul></section>}
+    </section>}
+    {!!summary?.by_category.length && <section className="setup-card"><h2>Expenses by category</h2><ul>{summary.by_category.map(c => <li key={c.category}>{c.category}: {money(c.amount_minor)}</li>)}</ul></section>}
     {canWrite && <section className="setup-card"><h2>Record an expense</h2>
       <form action={recordExpense} className="search-bar">
         <input type="hidden" name="requestKey" value={randomUUID()} />
@@ -63,6 +64,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <label>Payee<input name="payee" maxLength={160} /></label><label>Reference<input name="reference" maxLength={80} /></label><label>Notes<input name="notes" maxLength={500} /></label>
         <button className="button">Record expense</button>
       </form></section>}
+    {okRange && <>
     <div className="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Branch</th><th>Payee</th><th>Method</th><th>Amount</th><th>Status</th>{canWrite && <th>Void</th>}</tr></thead><tbody>
       {items.map(e => <tr key={e.id}>
         <td>{e.expense_date}</td><td>{e.category}{e.notes && <><br /><small className="muted">{e.notes}</small></>}</td><td>{e.branch_name}</td><td>{e.payee ?? "-"}{e.reference && <><br /><small className="muted">{e.reference}</small></>}</td>
@@ -71,5 +73,6 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       </tr>)}
     </tbody></table>{!items.length && <p className="empty-state">No expenses recorded for these filters.</p>}</div>
     <nav className="pagination" aria-label="Expense pages">{page > 1 && <Link href={link(page - 1)}>← Previous</Link>}<span>Page {page}</span>{hasNextPage && <Link href={link(page + 1)}>Next →</Link>}</nav>
+    </>}
   </main>;
 }

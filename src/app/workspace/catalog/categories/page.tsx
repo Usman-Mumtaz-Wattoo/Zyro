@@ -1,12 +1,13 @@
+import { singleValueParams } from "@/lib/query-params";
 import { Tags as SectionIcon } from "lucide-react";
 import Link from "next/link";
 import { CategoryForm } from "@/features/catalog/forms";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 import { getPageRange, getPageWindow } from "@/lib/page-window";
 
-export default async function Categories({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+export default async function Categories({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { client, organizationId } = await requireWorkspace("catalog.write");
-  const params = await searchParams;
+  const params = singleValueParams(await searchParams);
   const page = Math.max(1, Math.min(10000, Number.parseInt(params.page ?? "1", 10) || 1));
   const { data, error } = await client.from("categories")
     .select("id,name").eq("organization_id", organizationId).order("name").order("id")

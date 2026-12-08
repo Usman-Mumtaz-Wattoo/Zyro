@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { Ticket } from "lucide-react";
 import { requireWorkspace } from "@/lib/permissions/workspace";
@@ -26,9 +27,9 @@ function CouponFields({ c }: { c?: Coupon }) {
   </>;
 }
 
-export default async function MarketingPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function MarketingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { client, organizationId } = await requireWorkspace("settings.write");
-  const q = await searchParams;
+  const q = singleValueParams(await searchParams);
   const { data, error } = await client.rpc("coupon_list", { p_organization_id: organizationId });
   if (error) throw new Error("Unable to load coupons");
   const coupons = (data ?? []) as Coupon[];

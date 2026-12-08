@@ -22,7 +22,7 @@
 .unavailable { opacity:.6; }
 .card ul { border-top:1px solid #334259; padding:20px 0 0 20px; margin:0; line-height:1.9; color:#dce8f8; font-size:14px; }
 .card li::marker { color:#79b9ff; }
-.note { max-width:850px; text-align:center; margin:30px auto 0; font-size:13px; }
+.section > .note { max-width:850px; text-align:center; margin:30px auto 0; font-size:13px; }
 @media(max-width:950px) { .cards { grid-template-columns:1fr; max-width:530px; } .description,.annual { min-height:0; } }
 @media(prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }
 

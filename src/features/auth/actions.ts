@@ -39,9 +39,12 @@ export async function signInWithGoogle(form: FormData) {
   if (!getSupabaseConfig()) redirect("/login?error=google");
   const client = await createClient();
   const baseUrl = await authOrigin();
+  const next = invitationNext(form.get("next"));
+  const callback = new URL("/auth/callback", baseUrl);
+  if (next !== "/workspace") callback.searchParams.set("next", next);
   const { data, error } = await client.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${baseUrl}/auth/callback?next=${encodeURIComponent(invitationNext(form.get("next")))}` },
+    options: { redirectTo: callback.toString() },
   });
   if (error || !data.url) redirect("/login?error=google");
   redirect(data.url);

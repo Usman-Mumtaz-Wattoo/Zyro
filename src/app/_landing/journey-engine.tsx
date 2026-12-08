@@ -41,7 +41,15 @@ export function JourneyEngine() {
     let frame = 0, pointerFrame = 0, still = false;
     let tx = 0, ty = 0, cx = 0, cy = 0;
 
-    const fmt = (v: number, t: Track) => t.prefix + v.toLocaleString("en-US", { minimumFractionDigits: t.dec, maximumFractionDigits: t.dec }) + t.suffix;
+    const formats = new Map<number, Intl.NumberFormat>();
+    const fmt = (v: number, t: Track) => {
+      let format = formats.get(t.dec);
+      if (!format) {
+        format = new Intl.NumberFormat("en-US", { minimumFractionDigits: t.dec, maximumFractionDigits: t.dec });
+        formats.set(t.dec, format);
+      }
+      return t.prefix + format.format(v) + t.suffix;
+    };
     function apply(s: Scene, p: number, e: number) {
       if (Math.abs(p - s.p) > 0.0004) {
         s.p = p; s.el.style.setProperty("--p", p.toFixed(4));
@@ -58,19 +66,24 @@ export function JourneyEngine() {
     function paint() {
       frame = 0;
       const vh = window.innerHeight;
+      // Read geometry together before changing scene styles or counter text.
+      const bounds = new Map(scenes.map(s => [s.el, s.el.getBoundingClientRect()]));
+      const jr = root!.getBoundingClientRect();
+      const active = rail.map(a => {
+        const el = document.getElementById(a.dataset.for ?? a.hash.slice(1));
+        const r = el && (bounds.get(el) ?? el.getBoundingClientRect());
+        return !!r && r.top < vh * 0.5 && r.bottom > vh * 0.5;
+      });
       scenes.forEach(s => {
-        const r = s.el.getBoundingClientRect();
+        const r = bounds.get(s.el)!;
         if (r.bottom < -vh * 0.2 || r.top > vh * 1.2) return;
         const travel = Math.max(1, r.height - s.stageH);
         apply(s, clamp(-r.top / travel), clamp(1 - r.top / vh));
       });
-      const jr = root!.getBoundingClientRect();
       root!.style.setProperty("--j", clamp(-jr.top / Math.max(1, jr.height - vh)).toFixed(4));
-      rail.forEach(a => {
-        const el = document.getElementById(a.dataset.for ?? a.getAttribute("href")!.slice(1));
-        const r = el?.getBoundingClientRect();
-        const on = !!r && r.top < vh * 0.5 && r.bottom > vh * 0.5;
-        if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+      rail.forEach((a, index) => {
+        if (active[index] === a.hasAttribute("aria-current")) return;
+        if (active[index]) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
       });
     }
     const queue = () => { if (!frame && !still) frame = requestAnimationFrame(paint); };

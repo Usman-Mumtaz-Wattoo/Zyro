@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { accessibleBranches } from "@/lib/branch";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 import { ArrowUpRight, Clock3, MapPin, PackagePlus, ShoppingBag, Store, Truck } from "lucide-react";
 
@@ -7,17 +9,22 @@ import { readAnalytics } from "@/features/dashboard/read";
 import { KpiPanel } from "@/features/dashboard/kpi-panel";
 import styles from "./dashboard.module.css";
 
-export default async function Workspace() {
+async function Analytics() {
   const { client, organizationId, role, user, can } = await requireWorkspace();
-  const [org, locations, initial] = await Promise.all([
+  const initial = await readAnalytics(client, organizationId, "today").catch(() => null);
+  const canReadSales = can("sales.read");
+  const scope = [organizationId, user.id, role].join("/");
+  return <DashboardAnalytics key={scope} initial={initial} scope={scope} canSellReports={canReadSales} canCatalog={can("catalog.write") || canReadSales}/>;
+}
+
+export default async function Workspace() {
+  const { client, organizationId, can } = await requireWorkspace();
+  const [org, branches] = await Promise.all([
     client.from("organizations").select("name,currency").eq("id", organizationId).single(),
-    client.from("branches").select("id,name").eq("organization_id", organizationId).eq("active", true).order("name"),
-    readAnalytics(client, organizationId, "today").catch(() => null),
+    accessibleBranches(client, organizationId),
   ]);
   const {data: organization, error: orgError} = org;
-  const {data: branches, error: branchError} = locations;
-  const canReadSales = can("sales.read");
-  if (orgError || branchError) throw new Error("Unable to load workspace");
+  if (orgError) throw new Error("Unable to load workspace");
 
   const shortcuts = [
     { allowed: can("pos.sell"), href: "/workspace/pos", icon: ShoppingBag, title: "Open POS terminal", detail: "Start a sale" },
@@ -38,7 +45,7 @@ export default async function Workspace() {
         </dl>
       </header>
 
-      <KpiPanel client={client} organizationId={organizationId} />
+      <Suspense fallback={null}><KpiPanel client={client} organizationId={organizationId} /></Suspense>
 
       {shortcuts.length > 0 && <nav className={styles.shortcuts} aria-label="Quick actions">
         {shortcuts.map(({ href, icon: Icon, title, detail }) => (
@@ -50,7 +57,7 @@ export default async function Workspace() {
         ))}
       </nav>}
 
-      <DashboardAnalytics initial={initial} scope={[organizationId,user.id,role].join("/")} canSellReports={canReadSales} canCatalog={can("catalog.write") || canReadSales}/>
+      <Suspense fallback={<p role="status">Loading analytics…</p>}><Analytics /></Suspense>
       <div className={styles.panels}>
 
         <section className={styles.panel}>

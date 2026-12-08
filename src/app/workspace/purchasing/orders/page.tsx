@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { Truck } from "lucide-react";
@@ -18,10 +19,10 @@ function label(o: Order) {
   return o.receiving_status === "partial" ? "Partly received" : "Open";
 }
 
-export default async function PurchaseOrdersPage({ searchParams }: { searchParams: Promise<{ page?: string; status?: string; error?: string; ok?: string }> }) {
+export default async function PurchaseOrdersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ws = await requireWorkspace("inventory.write");
   const { client, organizationId } = ws;
-  const f = await searchParams;
+  const f = singleValueParams(await searchParams);
   const status = FILTERS.some(([v]) => v === f.status) ? f.status ?? "" : "";
   const page = Math.max(1, Math.min(10000, Number.parseInt(f.page ?? "1", 10) || 1));
   const { data, error } = await client.rpc("purchase_orders_overview", { p_organization_id: organizationId, p_status: status || null, p_limit: PAGE_SIZE + 1, p_offset: (page - 1) * PAGE_SIZE });

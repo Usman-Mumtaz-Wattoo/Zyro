@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import { formatInvoiceNumber } from "@/features/sales/invoice-label";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,10 +8,10 @@ import { formatMoney } from "@/lib/money/calculate";
 import { PrintButton } from "@/features/sales/print-button";
 import { RefundForm } from "@/features/sales/refund-form";
 
-export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ completed?: string }> }) {
+export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { client, organizationId, can } = await requireWorkspace("sales.read");
   const { id } = await params;
-  const completed = (await searchParams).completed === "1";
+  const completed = (singleValueParams(await searchParams)).completed === "1";
   if (!z.uuid().safeParse(id).success) notFound();
   const { data: sale, error } = await client.from("sales")
     .select("id,branch_id,customer_id,cashier_id,invoice_number,payment_method,status,subtotal_minor,discount_minor,tax_basis_points,tax_minor,fbr_tax_minor,pra_tax_minor,pra_tax_basis_points,fbr_enabled_snapshot,pra_enabled_snapshot,invoice_charge_minor,invoice_charge_authority,total_minor,currency,created_at")
@@ -18,23 +19,25 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   if (error) throw new Error("Unable to load invoice");
   if (!sale) notFound();
 
-  const [linesResult, paymentResult, branchResult, orgResult, refundsResult, itemDiscResult, exchangesResult, exchangedFromResult] = await Promise.all([
+  const [linesResult, paymentResult, branchResult, orgResult, refundsResult, itemDiscResult, exchangedFromResult] = await Promise.all([
     client.from("sale_items").select("id,product_name,sku,quantity,unit_price_minor,line_total_minor").eq("organization_id", organizationId).eq("sale_id", id),
     client.from("payments").select("method,amount_minor,cash_received_minor,change_minor").eq("organization_id", organizationId).eq("sale_id", id).order("method"),
     client.from("branches").select("name").eq("organization_id", organizationId).eq("id", sale.branch_id).single(),
     client.from("organizations").select("name").eq("id", organizationId).single(),
     client.from("refunds").select("id,amount_minor,method,reason,created_at").eq("organization_id", organizationId).eq("sale_id", id).order("created_at", { ascending: false }),
     client.from("sale_item_discounts").select("sale_item_id,discount_minor").eq("organization_id", organizationId).eq("sale_id", id),
-    client.from("sale_exchanges").select("refund_id,new_sale_id").eq("organization_id", organizationId).eq("branch_id", sale.branch_id),
     client.from("sale_exchanges").select("refund_id").eq("organization_id", organizationId).eq("new_sale_id", id).maybeSingle(),
   ]);
-  if (linesResult.error || paymentResult.error || branchResult.error || orgResult.error || refundsResult.error || itemDiscResult.error || exchangesResult.error || exchangedFromResult.error) throw new Error("Unable to load receipt details");
+  if (linesResult.error || paymentResult.error || branchResult.error || orgResult.error || refundsResult.error || itemDiscResult.error || exchangedFromResult.error) throw new Error("Unable to load receipt details");
 
   const refundIds = (refundsResult.data ?? []).map(refund => refund.id);
-  const refundItems = refundIds.length ? await client.from("refund_items").select("sale_item_id,quantity")
-    .eq("organization_id", organizationId).eq("branch_id", sale.branch_id).in("refund_id", refundIds)
-    : { data: [], error: null };
-  if (refundItems.error) throw new Error("Unable to load remaining return quantities");
+  const [refundItems, exchangesResult] = refundIds.length ? await Promise.all([
+    client.from("refund_items").select("sale_item_id,quantity")
+      .eq("organization_id", organizationId).eq("branch_id", sale.branch_id).in("refund_id", refundIds),
+    client.from("sale_exchanges").select("refund_id,new_sale_id")
+      .eq("organization_id", organizationId).in("refund_id", refundIds),
+  ]) : [{ data: [], error: null }, { data: [], error: null }];
+  if (refundItems.error || exchangesResult.error) throw new Error("Unable to load invoice returns and exchanges");
   const returnedByItem = new Map<string, number>();
   for (const item of refundItems.data ?? []) returnedByItem.set(item.sale_item_id, (returnedByItem.get(item.sale_item_id) ?? 0) + Number(item.quantity));
   const returnLines = (linesResult.data ?? []).map(line => ({

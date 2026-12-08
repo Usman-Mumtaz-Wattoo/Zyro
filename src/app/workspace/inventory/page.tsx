@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { Boxes } from "lucide-react";
 import { requireWorkspace } from "@/lib/permissions/workspace";
@@ -12,11 +13,11 @@ type Overview = { costs_visible: boolean; summary: { lines: number; units: numbe
 const STATUS = [["", "All stock"], ["low", "Low stock"], ["out", "Out of stock"], ["ok", "Healthy"]] as const;
 const LABEL = { ok: "In stock", low: "Low", out: "Out" } as const;
 
-export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ page?: string; branch?: string; q?: string; status?: string; error?: string; ok?: string }> }) {
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ws = await requireWorkspace();
   if (!ws.can(["inventory.write", "reports.read"])) return <main className="workspace workspace-panel"><p role="alert" className="error">You do not have access to inventory control.</p></main>;
   const { client, organizationId } = ws;
-  const f = await searchParams;
+  const f = singleValueParams(await searchParams);
   const branches = await accessibleBranches(client, organizationId);
   const branch = branches.some(b => b.id === f.branch) ? f.branch! : "";
   const status = STATUS.some(([v]) => v === f.status) ? f.status ?? "" : "";

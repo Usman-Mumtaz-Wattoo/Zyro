@@ -1,0 +1,71 @@
+.screen {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 5rem 1rem 2rem;
+  color: #142844;
+  background: radial-gradient(ellipse at 50% 0%, #dbeaff, transparent 62%), #f3f7fc;
+}
+
+.card {
+  width: min(100%, 32rem);
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  border: 1px solid #cbdaf0;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: 0 24px 70px #214d8126;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: 1.75rem;
+}
+
+.security {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  color: #23569a;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.card h1 {
+  margin: 0 0 .7rem;
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}
+
+.summary {
+  margin: 0 0 1.1rem;
+  color: #475e7b;
+}
+
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1.75rem;
+  margin: 0 0 1.2rem;
+  padding: 1rem;
+  border-radius: .9rem;
+  background: #eef5ff;
+}
+
+.details div { min-width: 0; }
+.details dt { color: #475e7b; font-size: .8rem; }
+.details dd { margin: .2rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+
+:global(.dark) .screen {
+  color: #f0f6ff;
+  background: radial-gradient(ellipse at 50% 0%, #193456, transparent 62%), #0a1524;
+}
+
+:global(.dark) .card { background: #101e30; border-color: #294466; }
+:global(.dark) .details { background: #162942; }
+:global(.dark) .summary, :global(.dark) .details dt { color: #b4c7e1; }
+:global(.dark) .security { color: #a7ceff; }

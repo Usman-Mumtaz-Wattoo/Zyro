@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { requireWorkspace } from "@/lib/permissions/workspace";
@@ -7,9 +8,9 @@ import { createBranch, setMemberBranches, updateBranch } from "@/features/branch
 type Branch = { id: string; name: string; address: string | null; phone: string | null; active: boolean; staff_count: number; open_registers: number };
 type Member = { user_id: string; email: string; is_owner: boolean; active: boolean; role_label: string; branch_ids: string[] };
 
-export default async function BranchesPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
+export default async function BranchesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { client, organizationId } = await requireWorkspace("staff.write");
-  const f = await searchParams;
+  const f = singleValueParams(await searchParams);
   const { data, error } = await client.rpc("branch_overview", { p_organization_id: organizationId });
   if (error) throw new Error("Unable to load branches");
   const { branches, members } = data as { branches: Branch[]; members: Member[] };

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createBrowserClient } from "@supabase/ssr";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { authRedirectTokens, isExpiredAuthLink } from "./invitation-fragment";
 
@@ -27,8 +26,10 @@ export function InvitationBridge({ fromHome = false }: { fromHome?: boolean }) {
     if (tokens.type === "recovery" && window.location.pathname !== "/account/update-password") return;
     if (tokens.type === "invite" && window.location.pathname !== "/platform-invite") return;
     if (!config) return;
-    const client = createBrowserClient(config.url, config.key, { auth: { detectSessionInUrl: false } });
-    void client.auth.setSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token }).then(({ error }) => {
+    void import("@supabase/ssr").then(({ createBrowserClient }) => {
+      const client = createBrowserClient(config.url, config.key, { auth: { detectSessionInUrl: false } });
+      return client.auth.setSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token });
+    }).then(({ error }) => {
       if (error) setFailed(true);
       else window.location.replace(destination);
     }).catch(() => setFailed(true));

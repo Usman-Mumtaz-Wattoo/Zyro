@@ -2,7 +2,7 @@ create role anon nologin; create role authenticated nologin; create role service
 create schema auth;
 create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, last_sign_in_at timestamptz,
  created_at timestamptz not null default now(), is_anonymous boolean default false, banned_until timestamptz,
- raw_user_meta_data jsonb default '{}'::jsonb, phone text, updated_at timestamptz);
+ raw_user_meta_data jsonb default '{}'::jsonb, phone text, updated_at timestamptz, encrypted_password text);
 create table auth.sessions (id uuid primary key, user_id uuid references auth.users(id) on delete cascade, not_after timestamptz, created_at timestamptz default now(), updated_at timestamptz, aal text, user_agent text, ip inet, refreshed_at timestamp);
 create table auth.mfa_factors (id uuid primary key, user_id uuid references auth.users(id) on delete cascade, status text, factor_type text, created_at timestamptz default now());
 create table auth.audit_log_entries (instance_id uuid, id uuid primary key, payload json, created_at timestamptz, ip_address varchar(64) default '');

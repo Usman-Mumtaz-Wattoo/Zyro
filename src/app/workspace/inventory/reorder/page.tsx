@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { PackagePlus } from "lucide-react";
 import { requireWorkspace } from "@/lib/permissions/workspace";
@@ -6,11 +7,11 @@ import { PageHeader } from "@/components/ui/page";
 
 type Row = { branch_id: string; branch_name: string; product_id: string; name: string; sku: string; quantity: number; low_stock_threshold: number; status: "ok" | "low" | "out" };
 
-export default async function ReorderSuggestions({ searchParams }: { searchParams: Promise<{ branch?: string }> }) {
+export default async function ReorderSuggestions({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ws = await requireWorkspace();
   if (!ws.can(["inventory.write", "reports.read"])) return <main className="workspace workspace-panel"><p role="alert" className="error">You do not have access to reorder suggestions.</p></main>;
   const { client, organizationId } = ws;
-  const f = await searchParams;
+  const f = singleValueParams(await searchParams);
   const branches = await accessibleBranches(client, organizationId);
   const branch = branches.some(b => b.id === f.branch) ? f.branch! : "";
   const read = async (status: "out" | "low") => {
@@ -27,7 +28,7 @@ export default async function ReorderSuggestions({ searchParams }: { searchParam
     <div className="table-wrap"><table><thead><tr><th>Product</th><th>SKU</th><th>Branch</th><th>On hand</th><th>Alert at</th><th>Status</th><th>Suggested order</th></tr></thead><tbody>
       {rows.map(r => <tr key={`${r.branch_id}:${r.product_id}`}><td>{r.name}</td><td>{r.sku}</td><td>{r.branch_name}</td><td>{r.quantity}</td><td>{r.low_stock_threshold}</td><td>{r.status === "out" ? "Out of stock" : "Low"}</td><td><strong>{suggest(r)}</strong></td></tr>)}
     </tbody></table>{!rows.length && <p className="empty-state">Nothing needs reordering right now.</p>}</div>
-    {ws.can("inventory.write") && rows.length > 0 && <p><Link href="/workspace/purchasing/orders">Create a purchase order →</Link></p>}
+    {ws.can("inventory.write") && rows.length > 0 && <p><Link href="/workspace/purchasing">Create a purchase order →</Link></p>}
     {rows.length >= 100 && <p className="small-note">Showing the first 100 items in each status.</p>}
   </main>;
 }

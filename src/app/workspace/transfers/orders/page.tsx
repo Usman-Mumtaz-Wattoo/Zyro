@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { ArrowLeftRight } from "lucide-react";
@@ -12,9 +13,9 @@ type Transfer = { id: string; status: string; notes: string | null; created_at: 
 const LABEL: Record<string, string> = { draft: "Draft", in_transit: "In transit", partially_received: "Partly received", received: "Received", cancelled: "Cancelled", closed_short: "Closed short" };
 const STATUSES = ["", "draft", "in_transit", "partially_received", "received", "cancelled", "closed_short"];
 
-export default async function TransferOrdersPage({ searchParams }: { searchParams: Promise<{ page?: string; status?: string; error?: string; ok?: string }> }) {
+export default async function TransferOrdersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { client, organizationId } = await requireWorkspace("inventory.write");
-  const f = await searchParams;
+  const f = singleValueParams(await searchParams);
   const status = STATUSES.includes(f.status ?? "") ? f.status ?? "" : "";
   const page = Math.max(1, Math.min(10000, Number.parseInt(f.page ?? "1", 10) || 1));
   const [branches, res, products] = await Promise.all([

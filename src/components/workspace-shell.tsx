@@ -107,6 +107,7 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/catalog/", "Product details"],
   ["/workspace/catalog", "Product Catalog"],
   ["/workspace/pos", "POS Terminal"],
+  ["/workspace/sales/scan", "Scan invoice"],
   ["/workspace/sales/", "Invoice details"],
   ["/workspace/sales", "Sales"],
   ["/workspace/customers", "Customers"],
@@ -162,7 +163,7 @@ export function WorkspaceShell({
   roleLabel: string;
   permissions: string[];
   branchCount: number;
-  gate?: "open" | "no_plan" | "inactive";
+  gate?: "open" | "no_plan" | "inactive" | "unavailable";
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -170,6 +171,9 @@ export function WorkspaceShell({
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const dark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
   const title = pageTitles.find(([path]) => path.endsWith("/") ? pathname.startsWith(path) : path === pathname)?.[1] ?? "Workspace";
+  const activeHref = navGroups.flatMap(group => group.items)
+    .filter(item => (!item.ownerOnly || role === "OWNER") && canSee(permissions, item.permission))
+    .reduce((best, item) => isActive(pathname, item.href) && item.href.length > best.length ? item.href : best, "");
   const initials = userEmail.split("@")[0]?.slice(0, 2).toUpperCase() || "U";
 
   function toggleTheme() {
@@ -192,7 +196,7 @@ export function WorkspaceShell({
           {navGroups.map((group) => {
             const items = group.items.filter((item) => (!item.ownerOnly || role === "OWNER") && canSee(permissions, item.permission));
             if (!items.length) return null;
-            const holdsActive = items.some((item) => isActive(pathname, item.href));
+            const holdsActive = items.some(item => item.href === activeHref);
             const open = holdsActive || !collapsed[group.label];
             const listId = `nav-${group.label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
             return <section className="nav-group" key={group.label}>
@@ -203,7 +207,7 @@ export function WorkspaceShell({
               <div id={listId} hidden={!open}>
               {items.map((item) => {
                 const IconComponent = item.icon;
-                const active = item.href === "/workspace/catalog" && pathname.startsWith("/workspace/catalog/categories") ? false : isActive(pathname, item.href);
+                const active = item.href === activeHref;
                 return <Link className={`nav-item${active ? " active" : ""}`} href={item.href} key={item.href} aria-current={active ? "page" : undefined} onClick={() => setMenuOpen(false)}>
                   <IconComponent size={17} strokeWidth={1.9} /><span>{item.label}</span>
                   {item.href === "/workspace/pos" && <span className="nav-badge">Cashier</span>}
@@ -234,7 +238,7 @@ export function WorkspaceShell({
             <span className="context-pill"><span>Business</span><strong>{organizationName}</strong></span>
             <span className="context-pill branch-pill"><span>Locations</span><strong>{branchCount} active {branchCount === 1 ? "branch" : "branches"}</strong></span>
             <span className={`role-pill role-${role.toLowerCase()}`}>{roleLabel}</span>
-            {canWith(permissions, "pos.sell") && pathname !== "/workspace/pos" && <Link className="button quick-sale" href="/workspace/pos"><ShoppingBag size={15} /> Quick sale</Link>}
+            {gate === "open" && canWith(permissions, "pos.sell") && pathname !== "/workspace/pos" && <Link className="button quick-sale" href="/workspace/pos"><ShoppingBag size={15} /> Quick sale</Link>}
             <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Switch to light mode" : "Switch to dark mode"}>
               {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
@@ -242,8 +246,8 @@ export function WorkspaceShell({
         </header>
         <div className="app-content">{gate !== "open" && !["/workspace/billing", "/workspace/welcome", "/workspace/sales"].some(path => pathname === path || pathname.startsWith(`${path}/`))
           ? <main className="workspace workspace-panel"><section className="setup-card" role="status">
-              <h1>{gate === "no_plan" ? "Choose a plan to start using ZYRO" : "Your subscription is not active"}</h1>
-              <p className="muted">{role === "OWNER" ? (gate === "no_plan" ? "This business has no plan yet. Start your free trial or subscribe to unlock the workspace." : "Subscribe or renew to unlock the workspace. Your sales history stays available.") : "Ask the business owner to activate the subscription. Your sales history stays available."}</p>
+              <h1>{gate === "unavailable" ? "Subscription status is unavailable" : gate === "no_plan" ? "Choose a plan to start using ZYRO" : "Your subscription is not active"}</h1>
+              <p className="muted">{gate === "unavailable" ? "Refresh the page to try again. Your sales history stays available." : role === "OWNER" ? (gate === "no_plan" ? "This business has no plan yet. Start your free trial or subscribe to unlock the workspace." : "Subscribe or renew to unlock the workspace. Your sales history stays available.") : "Ask the business owner to activate the subscription. Your sales history stays available."}</p>
               {role === "OWNER" && <Link className="button" href="/workspace/billing">Go to Billing</Link>}
             </section></main>
           : children}</div>

@@ -128,5 +128,33 @@ await as(null);
 await db.query("insert into public.audit_logs(organization_id,actor_id,action,entity_id) values ($1,$2,'legacy.check',$2)", [orgA, p.owner]);
 check((await q("select 1 from public.audit_logs where action='legacy.check'")).length === 1, "legacy four-column audit inserts still work");
 
+// The public acceptance screen gets only the details tied to a valid invite.
+const inviteHash = "a".repeat(64);
+const revokedHash = "b".repeat(64);
+const expiredHash = "c".repeat(64);
+await as(p.owner);
+await one("select public.create_staff_invitation($1,'new@zyro.test','MANAGER',array[$2::uuid],$3)", [orgA, ctx.branchA, inviteHash]);
+const revoked = await one("select public.create_staff_invitation($1,'revoked@zyro.test','CASHIER',array[$2::uuid],$3) as id", [orgA, ctx.branchA, revokedHash]);
+await one("select public.revoke_staff_invitation($1,$2)", [orgA, revoked.id]);
+await one("select public.create_staff_invitation($1,'expired@zyro.test','CASHIER',array[$2::uuid],$3)", [orgA, ctx.branchA, expiredHash]);
+await as(null);
+await db.query("update public.staff_invitations set expires_at=now()-interval '1 hour' where token_hash=$1", [expiredHash]);
+await db.exec("set role anon");
+const preview = async (hash) => (await one("select public.staff_invitation_preview($1) as info", [hash])).info;
+const invited = await preview(inviteHash);
+check(invited.email === "new@zyro.test" && invited.role === "MANAGER" && invited.existing_account === false && !invited.needs_password, "valid invite loads only recipient details and requires authentication for password setup");
+check(await preview("d".repeat(64)) === null, "unknown invitation hash reveals nothing");
+check(await preview(revokedHash) === null, "revoked invite cannot start setup");
+check(await preview(expiredHash) === null, "expired invite cannot start setup");
+await as(p.outsider);
+await denied("select public.accept_staff_invitation($1)", [inviteHash], "a different confirmed email cannot claim the invite", "22023");
+await as(null);
+await db.query("insert into auth.users(id,email,email_confirmed_at) values (gen_random_uuid(),'new@zyro.test',now())");
+const recipient = await one("select id from auth.users where email='new@zyro.test'");
+await as(recipient.id);
+check((await preview(inviteHash)).needs_password === true, "confirmed recipient can set a password after email verification");
+check((await one("select public.accept_staff_invitation($1) as organization_id", [inviteHash])).organization_id === orgA, "matching confirmed recipient can accept");
+check(await preview(inviteHash) === null, "accepted invite cannot be used again");
+
 console.log(`team-access: ${passed} checks passed`);
 await db.close();

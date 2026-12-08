@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { discardHeldCart, holdCart as holdCartAction, lookupPosCustomers, lookupPosProducts, previewCoupon, syncOfflineSale, type CouponPreview, type HeldCart, type PosCustomer, type PosProduct, type SalePayload } from "./actions";
+import { discardHeldCart, holdCart as holdCartAction, loadHeldCartProducts, lookupPosCustomers, lookupPosProducts, previewCoupon, syncOfflineSale, type CouponPreview, type HeldCart, type PosCustomer, type PosProduct, type SalePayload } from "./actions";
 import { calculateInvoice, formatMoney, parseMoney } from "@/lib/money/calculate";
 import { buildTenders, couponDiscount, taxMethod } from "./pricing";
 
@@ -15,7 +15,10 @@ type CheckoutProps = { products: Product[]; branches: Branch[]; customers: Custo
 type Mode = "cash" | "card" | "split";
 const OFFLINE_KEY = "zyro-offline-sales-v1";
 function readQueue(): SalePayload[] { try { const v = JSON.parse(localStorage.getItem(OFFLINE_KEY) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
-function writeQueue(list: SalePayload[]) { try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(list)); } catch { /* storage unavailable */ } }
+function writeQueue(list: SalePayload[]): boolean {
+  try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(list)); return true; }
+  catch { return false; }
+}
 
 function enteredMoney(value: string, optional = false): bigint | null {
   if (optional && value === "") return 0n;
@@ -57,6 +60,7 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
   const [syncing, setSyncing] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const chargeRef = useRef<HTMLButtonElement>(null);
+  const resumeAttempt = useRef(0);
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "F2") { event.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
@@ -118,9 +122,9 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
   const change = tenders && receivedMinor !== null && receivedMinor > cashDue ? receivedMinor - cashDue : 0n;
   const cashInvalid = cash !== "" && receivedMinor === null;
 
-  function add(productId: string) {
-    const product = catalog.find(item => item.id === productId);
-    if (!product) return;
+  function add(product: Product) {
+    resumeAttempt.current++;
+    const productId = product.id;
     const max = Math.min(stockOf(product), 9999);
     if (max < 1) { setNote(`${product.name} is out of stock at this branch.`); return; }
     setNote("");
@@ -135,7 +139,7 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
       : current.map(line => line.productId === productId ? { ...line, quantity: Math.min(Math.floor(quantity) || 1, max) } : line));
   }
   function setLineDiscount(productId: string, value: string) { setCart(current => current.map(line => line.productId === productId ? { ...line, discount: value } : line)); }
-  function reset() { setCart([]); setDiscount(""); setCoupon(null); setCouponCode(""); setCash(""); setCashPortion(""); setHeldId(""); setError(""); }
+  function reset() { resumeAttempt.current++; setCart([]); setDiscount(""); setCoupon(null); setCouponCode(""); setCash(""); setCashPortion(""); setHeldId(""); setError(""); }
 
   async function applyCoupon() {
     if (!couponCode.trim() || !cart.length) { setCoupon({ valid: false, message: "Add items, then enter a coupon code." }); return; }
@@ -149,13 +153,36 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
     setHeld(current => [{ id: result.id!, label: null, created_at: new Date().toISOString(), branch_id: branchId, payload: { lines: cart.map(l => ({ productId: l.productId, quantity: l.quantity, discount: l.discount })), discount, customerId } }, ...current]);
     reset(); setCustomerId(""); setNote("Cart held. It is available on every device signed in as you.");
   }
-  function resumeHeld(h: HeldCart) {
-    const known = h.payload.lines.filter(line => catalog.some(item => item.id === line.productId));
-    setCart(known.map(l => ({ productId: l.productId, quantity: l.quantity, discount: l.discount ?? "" })));
+  async function resumeHeld(h: HeldCart) {
+    if (cart.length) { setNote("Hold or clear the current cart before resuming another one."); return; }
+    const attempt = ++resumeAttempt.current;
+    const missing = [...new Set(h.payload.lines.map(line => line.productId))].filter(id => !catalog.some(item => item.id === id));
+    if (missing.length) {
+      setNote("Loading held cart items…");
+      try {
+        const loaded = await loadHeldCartProducts(missing);
+        if (attempt !== resumeAttempt.current) return;
+        if (loaded.length !== missing.length) {
+          setNote("This held cart contains products that are no longer available. The saved cart is still on your account.");
+          return;
+        }
+        setFetched(current => [...new Map([...loaded, ...current].map(product => [product.id, product])).values()]);
+      } catch {
+        if (attempt === resumeAttempt.current) setNote("Unable to load the held cart. Try again.");
+        return;
+      }
+    }
+    reset();
+    setCart(h.payload.lines.map(l => ({ productId: l.productId, quantity: l.quantity, discount: l.discount ?? "" })));
     setDiscount(h.payload.discount ?? ""); setCustomerId(h.payload.customerId ?? ""); setHeldId(h.id); setHeldOpen(false);
-    setNote(known.length < h.payload.lines.length ? "Some products are no longer available and were skipped." : "Held cart resumed. It is removed once the sale completes.");
+    setNote("Held cart resumed. It is removed once the sale completes.");
   }
-  async function discardHeld(id: string) { if ((await discardHeldCart(id)).ok) setHeld(current => current.filter(h => h.id !== id)); }
+  async function discardHeld(id: string) {
+    resumeAttempt.current++;
+    if (!(await discardHeldCart(id)).ok) { setNote("Unable to discard the held cart. Try again."); return; }
+    setHeld(current => current.filter(h => h.id !== id));
+    if (heldId === id) setHeldId("");
+  }
 
   async function searchAll(autoAddExact: boolean) {
     const term = query.trim();
@@ -165,7 +192,7 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
       const found = await lookupPosProducts(term);
       setFetched(current => [...new Map([...found, ...current].map(product => [product.id, product])).values()]);
       const exact = found.find(product => product.sku.toLowerCase() === term.toLowerCase() || product.barcode?.toLowerCase() === term.toLowerCase());
-      if (autoAddExact && exact) { add(exact.id); setQuery(""); }
+      if (autoAddExact && exact) { add(exact); setQuery(""); }
       else setSearchStatus(found.length ? `Found ${found.length} matching product${found.length === 1 ? "" : "s"}.` : "No products match this search.");
     } catch { setSearchStatus("Catalog search failed. Try again."); }
     finally { setSearching(false); }
@@ -207,21 +234,28 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
   }
   function queueOffline(p: SalePayload, why: string) {
     const list = readQueue();
-    if (!list.some(item => item.idempotencyKey === p.idempotencyKey)) writeQueue([...list, p]);
+    if (!list.some(item => item.idempotencyKey === p.idempotencyKey) && !writeQueue([...list, p])) {
+      setError("Unable to save the pending sale on this device. Keep the cart open and retry when connected.");
+      return;
+    }
     setQueued(readQueue().length);
+    reset();
+    setKey(crypto.randomUUID());
     setError(`${why} The sale is saved on this device as PENDING — it is not recorded, no stock is deducted and no receipt exists until it syncs. Use “Sync pending sales” when you are back online.`);
-    reset(); setKey(crypto.randomUUID());
   }
   async function syncQueue() {
     setSyncing(true); setError("");
-    let remaining = readQueue(); const done: string[] = []; let blocked = "";
-    for (const p of remaining) {
+    const done: string[] = []; let blocked = "";
+    for (const p of readQueue()) {
       try {
         const out = await syncOfflineSale(p);
         if (out.ok) done.push(`${out.invoiceNumber}`);
         else if (out.permanent) { blocked = `A pending sale was rejected: ${out.error} Remove it after checking stock and prices.`; break; }
         else { blocked = "Still unable to reach the server."; break; }
-        remaining = readQueue().filter(item => item.idempotencyKey !== p.idempotencyKey); writeQueue(remaining);
+        if (!writeQueue(readQueue().filter(item => item.idempotencyKey !== p.idempotencyKey))) {
+        blocked = "Unable to update pending sales on this device. Retrying sync will reuse existing receipts.";
+        break;
+      }
       } catch { blocked = "Still offline."; break; }
     }
     setQueued(readQueue().length); setSyncing(false);
@@ -229,7 +263,12 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
     if (blocked) setError(blocked);
     router.refresh();
   }
-  function dropRejected() { const q = readQueue(); writeQueue(q.slice(1)); setQueued(q.length - 1); setError(""); }
+  function dropRejected() {
+    const remaining = readQueue().slice(1);
+    if (!writeQueue(remaining)) { setError("Unable to remove this pending sale from device storage."); return; }
+    setQueued(remaining.length);
+    setError("");
+  }
 
   const chargeDisabled = pending || !tenders || !branchId || cashInvalid;
   return <div className="pos-layout">
@@ -243,7 +282,7 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
         event.preventDefault();
         const code = query.trim().toLowerCase();
         const match = catalog.find(product => product.sku.toLowerCase() === code || product.barcode?.toLowerCase() === code);
-        if (match) { add(match.id); setQuery(""); }
+        if (match) { add(match); setQuery(""); }
         else void searchAll(true);
       }} placeholder="Search name, SKU, or scan a barcode." aria-label="Search products" /></label>
       <button className="button secondary" type="button" onClick={() => void searchAll(false)} disabled={searching || !query.trim()}>{searching ? "Searching..." : "Search entire catalog"}</button>
@@ -253,7 +292,7 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
         {categories.map(c => <button type="button" key={c.id} aria-pressed={category === c.id} onClick={() => setCategory(category === c.id ? "" : c.id)}>{c.name}</button>)}
       </div>}
       <p className="small-note">Shortcuts: F2 search · Enter add scanned item · Esc clear · F9 charge</p>
-      <div className="product-grid">{visible.map(product => { const stock = stockOf(product); const inCart = cart.find(l => l.productId === product.id)?.quantity ?? 0; const left = stock - inCart; return <button type="button" className="product-tile" key={product.id} onClick={() => add(product.id)} disabled={stock < 1}>
+      <div className="product-grid">{visible.map(product => { const stock = stockOf(product); const inCart = cart.find(l => l.productId === product.id)?.quantity ?? 0; const left = stock - inCart; return <button type="button" className="product-tile" key={product.id} onClick={() => add(product)} disabled={stock < 1}>
         <strong>{product.name}</strong>{product.variant_label && <em className="tile-variant">{product.variant_label}</em>}<span>{product.sku}</span><b>{formatMoney(BigInt(product.selling_price_minor))}</b>
         <span className={`stock-badge ${stock < 1 ? "out" : left <= 5 ? "low" : ""}`}>{stock < 1 ? "Out of stock" : `${left} in stock`}</span></button>; })}</div>
       {!visible.length && <p className="empty-state">No products found in this catalog.</p>}
@@ -269,7 +308,7 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
       {heldOpen && <div className="held-list" role="region" aria-label="Held carts">
         {held.filter(h => h.branch_id === branchId).length === 0 ? <p className="small-note">No held carts for this branch.</p> : held.filter(h => h.branch_id === branchId).map(h => <div key={h.id} className="held-row">
           <span>{h.payload.lines.reduce((n, l) => n + l.quantity, 0)} items · {new Date(h.created_at).toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" })}</span>
-          <button type="button" className="button secondary" onClick={() => resumeHeld(h)}>Resume</button>
+          <button type="button" className="button secondary" onClick={() => void resumeHeld(h)}>Resume</button>
           <button type="button" className="remove-line" aria-label="Discard held cart" onClick={() => void discardHeld(h.id)}>×</button></div>)}
         <p className="small-note">Held carts are saved to your account and available on any device.</p>
       </div>}

@@ -1,9 +1,10 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/features/auth/require-user";
 import { can as canWith, type Permission } from "./index";
 
-export async function requireWorkspace(permission?: Permission) {
+const readWorkspace = cache(async () => {
   const { client, user } = await requireUser();
   // The initial MVP selects the earliest active membership deterministically.
   // Browser-supplied organization identifiers never establish authority.
@@ -17,7 +18,6 @@ export async function requireWorkspace(permission?: Permission) {
   const access = await client.rpc("my_access", { p_organization_id: membership.organization_id });
   if (access.error || !access.data) throw new Error("Unable to verify business access");
   const permissions: ReadonlySet<string> = new Set<string>(Array.isArray(access.data.permissions) ? access.data.permissions : []);
-  if (permission && !permissions.has(permission)) redirect("/workspace?access=denied");
   return {
     client, user,
     organizationId: membership.organization_id as string,
@@ -26,4 +26,10 @@ export async function requireWorkspace(permission?: Permission) {
     permissions,
     can: (required: Permission | readonly Permission[]) => canWith(permissions, required),
   };
+});
+
+export async function requireWorkspace(permission?: Permission) {
+  const workspace = await readWorkspace();
+  if (permission && !workspace.permissions.has(permission)) redirect("/workspace?access=denied");
+  return workspace;
 }

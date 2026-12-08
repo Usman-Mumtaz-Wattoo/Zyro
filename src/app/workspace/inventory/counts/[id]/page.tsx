@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClipboardList } from "lucide-react";
@@ -10,11 +11,11 @@ type Line = { product_id: string; name: string; sku: string; expected_qty: numbe
 type Detail = { id: string; name: string; status: "open" | "applied" | "cancelled"; branch_name: string; total_lines: number; counted_lines: number; variance_lines: number; lines: Line[] };
 const PER_PAGE = 100;
 
-export default async function CountPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string; error?: string; ok?: string }> }) {
+export default async function CountPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { client, organizationId } = await requireWorkspace("inventory.write");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const f = await searchParams;
+  const f = singleValueParams(await searchParams);
   const page = Math.max(1, Math.min(10000, Number.parseInt(f.page ?? "1", 10) || 1));
   const { data, error } = await client.rpc("stock_count_detail", { p_organization_id: organizationId, p_count_id: id, p_limit: PER_PAGE, p_offset: (page - 1) * PER_PAGE });
   if (error) { if (error.code === "22023") notFound(); throw new Error("Unable to load the count"); }

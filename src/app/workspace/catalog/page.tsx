@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import { Package as SectionIcon } from "lucide-react";
 import Link from "next/link";
 import { requireWorkspace } from "@/lib/permissions/workspace";
@@ -5,16 +6,14 @@ import { formatMoney } from "@/lib/money/calculate";
 import { getPageRange, getPageWindow } from "@/lib/page-window";
 import { z } from "zod";
 
-export default async function Catalog({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; archived?: string; mode?: string; category?: string }> }) {
+export default async function Catalog({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { client, organizationId, can } = await requireWorkspace();
-  const params = await searchParams;
+  const params = singleValueParams(await searchParams);
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const mode = params.mode === "sku" || params.mode === "barcode" ? params.mode : "name";
   const page = Math.max(1, Math.min(10000, Number.parseInt(params.page ?? "1", 10) || 1));
   const archived = params.archived === "true";
   const category = params.category === "uncategorized" ? "uncategorized" : z.uuid().safeParse(params.category).success ? params.category! : "";
-  const { data: categories, error: categoryError } = await client.from("categories").select("id,name").eq("organization_id", organizationId).order("name").limit(500);
-  if (categoryError) throw new Error("Unable to load categories");
   let request = client.from("products").select("id,name,sku,selling_price_minor,tax_classification,active")
     .eq("organization_id", organizationId).eq("active", !archived).order("name").order("id");
   if (category === "uncategorized") request = request.is("category_id", null);
@@ -23,7 +22,11 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
     const escaped = query.replace(/[\\%_]/g, "\\$&");
     request = mode === "name" ? request.ilike("name", `%${escaped}%`) : request.ilike(mode, escaped);
   }
-  const { data, error } = await request.range(...getPageRange(page));
+  const [{ data: categories, error: categoryError }, { data, error }] = await Promise.all([
+    client.from("categories").select("id,name").eq("organization_id", organizationId).order("name").limit(500),
+    request.range(...getPageRange(page)),
+  ]);
+  if (categoryError) throw new Error("Unable to load categories");
   if (error) throw new Error("Unable to load catalog");
   const { items: products, hasNextPage } = getPageWindow(data ?? []);
   const href = (p: number) => `/workspace/catalog?${new URLSearchParams({ page: String(p), q: query, mode, archived: String(archived), category })}`;

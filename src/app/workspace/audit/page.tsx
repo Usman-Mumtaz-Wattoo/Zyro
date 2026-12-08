@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { ScrollText } from "lucide-react";
 import { requireWorkspace } from "@/lib/permissions/workspace";
@@ -8,17 +9,18 @@ import { actionLabel, summarizeChange, type AuditEvent } from "@/features/audit/
 
 const AREAS = [["", "All activity"], ["sale.", "Sales"], ["staff.", "Team"], ["role.", "Roles"], ["product.", "Products"], ["inventory.", "Inventory"], ["supplier.", "Suppliers"], ["customer.", "Customers"], ["tax.", "Tax"]] as const;
 
-export default async function AuditPage({ searchParams }: { searchParams: Promise<{ page?: string; from?: string; to?: string; area?: string }> }) {
+export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { client, organizationId } = await requireWorkspace("audit.read");
-  const filters = await searchParams;
+  const filters = singleValueParams(await searchParams);
   const page = Math.max(1, Math.min(10000, Number.parseInt(filters.page ?? "1", 10) || 1));
   const { from, to, invalidDate, invalidOrder } = parseSaleDateRange(filters.from, filters.to);
+  const okRange = !invalidDate && !invalidOrder;
   const area = AREAS.some(([value]) => value === filters.area) ? filters.area ?? "" : "";
-  const { data, error } = await client.rpc("audit_events", {
+  const { data, error } = okRange ? await client.rpc("audit_events", {
     p_organization_id: organizationId, p_action: area || null,
-    p_from: from && !invalidOrder ? pakistanDayStart(from) : null, p_to: to && !invalidOrder ? pakistanDayAfterStart(to) : null,
+    p_from: from ? pakistanDayStart(from) : null, p_to: to ? pakistanDayAfterStart(to) : null,
     p_limit: PAGE_SIZE + 1, p_offset: (page - 1) * PAGE_SIZE,
-  });
+  }) : { data: null, error: null };
   if (error) throw new Error("Unable to load activity");
   const { items, hasNextPage } = getPageWindow((data ?? []) as AuditEvent[]);
   const query = (target: number) => `?${new URLSearchParams({ page: String(target), from, to, area })}`;
@@ -33,6 +35,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     </form>
     {invalidDate && <p role="alert" className="error">Enter valid calendar dates for the filter.</p>}
     {invalidOrder && <p role="alert" className="error">The start date must be on or before the end date.</p>}
+    {okRange && <>
     <div className="table-wrap"><table><thead><tr><th>When (PKT)</th><th>Who</th><th>Action</th><th>Record</th><th>Branch</th><th>Change</th></tr></thead><tbody>
       {items.map(e => <tr key={e.id}>
         <td>{new Date(e.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}</td>
@@ -44,5 +47,6 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       </tr>)}
     </tbody></table>{!items.length && <p className="empty-state">No activity matches these filters.</p>}</div>
     <nav className="pagination" aria-label="Activity pages">{page > 1 && <Link href={query(page - 1)}>← Previous</Link>}<span>Page {page}</span>{hasNextPage && <Link href={query(page + 1)}>Next →</Link>}</nav>
+    </>}
   </main>;
 }

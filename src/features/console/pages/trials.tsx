@@ -23,7 +23,12 @@ export async function TrialsPage({ now }: { sp: Params; now: number }) {
     read<TrialOverview>("platform_trial_overview"), read<PlanOption[]>("platform_plan_catalog"), read<Settings>("platform_settings_read"),
     client.from("trial_configuration").select("enabled,duration_days,plan_id,updated_at").maybeSingle(),
   ]);
-  if (overview.error || config.error || !config.data) return <><PageHeader title="Trial Configuration"/><Card><ErrorState message={overview.error ?? "Trial configuration could not be loaded."}/></Card></>;
+  if (overview.error || !overview.data || plans.error || settings.error || !settings.data || config.error || !config.data) {
+    return <><PageHeader title="Trial Configuration"/><Card><ErrorState
+      message={overview.error ?? plans.error ?? settings.error ?? "Trial configuration could not be loaded."}
+      retryHref="/platform-admin/trial-configuration"
+    /></Card></>;
+  }
   const o = overview.data!; const cfg = config.data; const policy = settings.data?.trials?.value ?? {};
   const paidPlans = (plans.data ?? []).filter(p => p.plan_type === "PAID" && p.code === "starter" && p.active && !p.archived_at);
   const trialPlan = (plans.data ?? []).find(p => p.id === cfg.plan_id);

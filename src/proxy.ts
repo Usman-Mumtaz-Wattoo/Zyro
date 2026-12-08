@@ -20,4 +20,4 @@ export async function proxy(request: NextRequest) {
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
-export const config = { matcher: ["/platform-admin/:path*", "/platform-verification", "/platform-invite", "/account/update-password", "/api/platform-admin/:path*", "/workspace/:path*", "/onboarding", "/login", "/register", "/auth/:path*"] };
+export const config = { matcher: ["/platform-admin/:path*", "/platform-verification", "/platform-invite", "/account/update-password", "/api/platform-admin/:path*", "/workspace/:path*", "/onboarding", "/login", "/register", "/invite", "/auth/:path*"] };

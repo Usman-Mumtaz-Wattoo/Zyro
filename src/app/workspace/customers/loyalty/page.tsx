@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { Gift } from "lucide-react";
 import { requireWorkspace } from "@/lib/permissions/workspace";
@@ -10,10 +11,10 @@ type Customer = { id: string; full_name: string; phone: string | null; email: st
 type Data = { loyalty: { enabled: boolean; points_per_hundred_pkr: number } | null; customers: Customer[] };
 const SEGMENTS = [["", "All customers"], ["new", "New (30 days)"], ["repeat", "Repeat (3+ orders)"], ["lapsed", "Lapsed (90+ days)"], ["prospect", "Never purchased"]] as const;
 
-export default async function LoyaltyPage({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; segment?: string; error?: string; ok?: string }> }) {
+export default async function LoyaltyPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ws = await requireWorkspace("sales.read");
   const { client, organizationId } = ws;
-  const f = await searchParams;
+  const f = singleValueParams(await searchParams);
   const segment = SEGMENTS.some(([v]) => v === f.segment) ? f.segment ?? "" : "";
   const search = (f.q ?? "").slice(0, 80);
   const page = Math.max(1, Math.min(10000, Number.parseInt(f.page ?? "1", 10) || 1));

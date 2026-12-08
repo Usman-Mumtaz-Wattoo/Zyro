@@ -147,6 +147,15 @@ export async function previewCoupon(code: string, baseMinor: string): Promise<Co
 }
 
 export type HeldCart = { id: string; label: string | null; created_at: string; payload: { lines: { productId: string; quantity: number; discount?: string }[]; discount?: string; customerId?: string }; branch_id: string };
+export async function loadHeldCartProducts(productIds: string[]): Promise<PosProduct[]> {
+  const { client, organizationId } = await requireWorkspace("pos.sell");
+  const ids = z.array(z.uuid()).min(1).max(100).parse(productIds);
+  const { data, error } = await client.from("products")
+    .select("id,name,sku,barcode,selling_price_minor,category_id,tax_classification,variant_label")
+    .eq("organization_id", organizationId).eq("active", true).in("id", ids);
+  if (error) throw new Error("Unable to load held cart items");
+  return withStock(client, organizationId, data ?? []);
+}
 export async function holdCart(branchId: string, label: string, payload: HeldCart["payload"]): Promise<{ id?: string; error?: string }> {
   const { client, organizationId } = await requireWorkspace("pos.sell");
   if (!z.uuid().safeParse(branchId).success) return { error: "Choose a branch first." };

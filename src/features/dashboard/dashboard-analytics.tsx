@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, ArrowUpRight, Banknote, Boxes, CircleDollarSign, CreditCard, PackageSearch, ReceiptText, RotateCcw, TrendingUp } from "lucide-react";
 import { formatInvoiceNumber } from "@/features/sales/invoice-label";
 import { average, comparison, localTime, money, periods, type Period, type Snapshot } from "./model";
@@ -16,7 +16,8 @@ const stamp = (date:string)=>localTime(date,{day:"numeric",month:"short",hour:"2
 export function DashboardAnalytics({initial,scope,canSellReports,canCatalog}:{initial:Snapshot|null;scope:string;canSellReports:boolean;canCatalog:boolean}) {
   const [period,choose] = useState<Period>("today");
   const [data,setData] = useState(initial);
-  const [status,setStatus] = useState<"connecting"|"live"|"paused"|"offline">("connecting");
+  const [status,setStatus] = useState<"connecting"|"live"|"paused"|"offline">(initial ? "live" : "connecting");
+  const initialPeriodSelected = useRef(true);
   useEffect(()=>{
     let finished=false, working=false;
     const abort=new AbortController();
@@ -40,9 +41,13 @@ export function DashboardAnalytics({initial,scope,canSellReports,canCatalog}:{in
     }
     function visibility(){if(document.hidden){clearTimeout(timer);setStatus("paused");}else void refresh();}
     document.addEventListener("visibilitychange",visibility);
-    void refresh();
+    // The server already fetched this snapshot. Poll when it is due, or immediately on a filter change.
+    const age = initial ? Date.now() - Date.parse(initial.asOf) : Infinity;
+    if (initialPeriodSelected.current && initial?.period === period && age >= 0 && age < 30000) {
+      timer = setTimeout(refresh, 30000 - age);
+    } else void refresh();
     return ()=>{finished=true;abort.abort();clearTimeout(timer);document.removeEventListener("visibilitychange",visibility);};
-  },[period,scope]);
+  },[period,scope,initial]);
   const pending=data?.period!==period;
   const sales=data?.sales, current=sales?.current??zero, prior=sales?.previous;
   const inventory=data?.inventory;
@@ -65,7 +70,7 @@ export function DashboardAnalytics({initial,scope,canSellReports,canCatalog}:{in
   ];
   return <section className={styles.analytics} aria-label="Business analytics">
     <div className={styles.toolbar}>
-      {canSellReports && <div className={styles.filters} aria-label="Analytics period">{(Object.keys(periods) as Period[]).map(key=><button key={key} aria-pressed={period===key} onClick={()=>{if(key!==period){setStatus("connecting");choose(key);}}}>{periods[key]}</button>)}</div>}
+      {canSellReports && <div className={styles.filters} aria-label="Analytics period">{(Object.keys(periods) as Period[]).map(key=><button key={key} aria-pressed={period===key} onClick={()=>{if(key!==period){initialPeriodSelected.current=false;setStatus("connecting");choose(key);}}}>{periods[key]}</button>)}</div>}
       <span role="status" className={styles.status}><i data-active={status==="live"&&!pending}/>{status==="live"&&!pending?"Live · 30s":status==="offline"?"Updates unavailable":status==="paused"?"Updates paused":"Updating"}{data && " · "+stamp(data.asOf)+" PKT"}</span>
     </div>
     {pending ? <div className={styles.placeholder} aria-busy={status!=="offline"}>{status==="offline"?"Analytics unavailable. Retrying automatically.":"Loading analytics…"}</div> : <>

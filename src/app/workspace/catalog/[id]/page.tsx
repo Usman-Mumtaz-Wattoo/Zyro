@@ -1,3 +1,4 @@
+import { singleValueParams } from "@/lib/query-params";
 import { Package as SectionIcon } from "lucide-react";
 import { loadOptions } from "@/lib/supabase/options";
 import Link from "next/link";
@@ -9,8 +10,8 @@ import { ProductForm, ProductStatusForm, StockForm } from "@/features/catalog/fo
 import { z } from "zod";
 import { saveVariant } from "@/features/catalog/variant-actions";
 
-export default async function ProductDetails({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const flash = await searchParams;
+export default async function ProductDetails({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const flash = singleValueParams(await searchParams);
   const { client, organizationId, role, can } = await requireWorkspace();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
