@@ -47,7 +47,7 @@ export function LandingNav({ configured }: { configured: boolean }) {
       <Link className={styles.signIn} href="/login">Sign in</Link>
     </nav>
     <div className={styles.navTools}>
-      {configured && <Link className={styles.navCta} href="/register">Start Free Trial <ArrowRight size={16} /></Link>}
+      {configured && <Link className={`zyro-border-beam ${styles.navCta}`} href="/register">Start Free Trial <ArrowRight size={16} /></Link>}
       <AuthThemeToggle />
       <button type="button" className={styles.burger} aria-expanded={open} aria-controls="landing-menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(value => !value)}>{open ? <X size={22} /> : <Menu size={22} />}</button>
     </div>
@@ -57,7 +57,7 @@ export function LandingNav({ configured }: { configured: boolean }) {
         {links.map((link, i) => <Link key={link.href} href={link.href} onClick={close} style={{ "--i": i } as React.CSSProperties}>{link.label}</Link>)}
         <Link href="/login" onClick={close} style={{ "--i": links.length } as React.CSSProperties}>Sign in</Link>
       </nav>
-      {configured && <Link className={styles.sheetCta} href="/register" onClick={close}>Start Free Trial <ArrowRight size={18} /></Link>}
+      {configured && <Link className={`zyro-border-beam ${styles.sheetCta}`} href="/register" onClick={close}>Start Free Trial <ArrowRight size={18} /></Link>}
   </div>
   </>;
 }

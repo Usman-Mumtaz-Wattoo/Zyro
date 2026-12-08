@@ -20,8 +20,8 @@ function Num({ keys, prefix = "", suffix = "", dec = 0, className }: { keys: str
 
 export function Actions({ configured, primary, secondary, showStatus = false }: { configured: boolean; primary: string; secondary: { label: string; href: string; jump?: boolean }; showStatus?: boolean }) {
   return <div className={styles.actions}>
-    {configured ? <Link className={styles.btnPrimary} href="/register">{primary} <ArrowRight size={18} /></Link> : showStatus && <span className={styles.status} role="status">Workspace registration is currently unavailable.</span>}
-    <Link className={styles.btnGhost} href={secondary.href} {...(secondary.jump ? { "data-jump": "" } : {})}>{secondary.label}</Link>
+    {configured ? <Link className={`zyro-border-beam ${styles.btnPrimary}`} href="/register">{primary} <ArrowRight size={18} /></Link> : showStatus && <span className={styles.status} role="status">Workspace registration is currently unavailable.</span>}
+    <Link className={`zyro-border-beam ${styles.btnGhost}`} href={secondary.href} {...(secondary.jump ? { "data-jump": "" } : {})}>{secondary.label}{secondary.jump && <ArrowRight size={18} aria-hidden="true" />}</Link>
   </div>;
 }
 
@@ -29,6 +29,7 @@ export const railItems = [
   { id: "top", label: "Welcome" }, { id: "tour", label: "Motion" }, { id: "checkout", label: "Checkout" }, { id: "inventory", label: "Inventory" },
   { id: "reports", label: "Analytics" }, { id: "branches", label: "Branches" }, { id: "team", label: "Team" }, { id: "pricing", label: "Plans" }, { id: "start", label: "Start" },
 ];
+
 export function Rail() {
   return <nav className={styles.rail} data-rail aria-label="Page sections">
     {railItems.map(item => <a key={item.id} href={"#" + item.id} {...(item.id === "top" ? { "data-for": "top-scene" } : {})} data-jump><span>{item.label}</span><i /></a>)}

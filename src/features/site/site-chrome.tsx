@@ -57,8 +57,8 @@ export function SiteFooter({ configured = Boolean(getSupabaseConfig()) }: { conf
         <Link href="/" aria-label={`${brand.name} home`}><BrandLogo onDark /></Link>
         <p>{brand.description}</p>
         <div className={styles.footerActions}>
-          {configured && <Link className={styles.fPrimary} href="/register">Get started <ArrowRight size={16} /></Link>}
-          <Link className={styles.fSecondary} href="/contact">Talk to us</Link>
+          {configured && <Link className={`zyro-border-beam ${styles.fPrimary}`} href="/register">Get started <ArrowRight size={16} /></Link>}
+          <Link className={`zyro-border-beam ${styles.fSecondary}`} href="/contact">Talk to us</Link>
         </div>
       </div>
       <nav className={styles.footerLinks} aria-label="Footer">
@@ -74,7 +74,7 @@ export function SiteFooter({ configured = Boolean(getSupabaseConfig()) }: { conf
       <span>© {new Date().getFullYear()} {brand.name}. {brand.tagline}</span>
       <span className={styles.footerNote}><ShieldCheck size={15} /> Built for retailers in {company.country}</span>
       <span className={styles.bottomLinks}><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refund-policy">Refunds</Link></span>
-      <a href="#top" className={styles.toTop}><ArrowUp size={15} /> Back to top</a>
+      <a href="#top" className={`zyro-border-beam ${styles.toTop}`}><ArrowUp size={15} /> Back to top</a>
     </div>
   </footer>;
 }

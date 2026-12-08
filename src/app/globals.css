@@ -829,3 +829,29 @@ html.dark .app-shell .button:hover:not(:disabled) { background: #3b82f6; border-
 /* Sidebar still scrolls with wheel, touch and keyboard, but the scrollbar itself is hidden. */
 .app-shell .sidebar-nav { scrollbar-width: none; -ms-overflow-style: none; }
 .app-shell .sidebar-nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+@property --zyro-beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 90deg;
+}
+
+.zyro-border-beam { position: relative; }
+.zyro-border-beam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background: conic-gradient(from var(--zyro-beam-angle), transparent 75%, white);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.zyro-border-beam:is(:hover, :focus-visible)::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .zyro-border-beam:is(:hover, :focus-visible)::after { animation: zyro-border-orbit 3s linear infinite; }
+}
+@keyframes zyro-border-orbit { to { --zyro-beam-angle: 450deg; } }
