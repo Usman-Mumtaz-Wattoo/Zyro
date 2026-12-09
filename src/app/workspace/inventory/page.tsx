@@ -18,17 +18,20 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   if (!ws.can(["inventory.write", "reports.read"])) return <main className="workspace workspace-panel"><p role="alert" className="error">You do not have access to inventory control.</p></main>;
   const { client, organizationId } = ws;
   const f = singleValueParams(await searchParams);
+  const countsRequest = Promise.resolve(client.from("stock_counts").select("id,name,status,created_at,branch_id").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(10));
   const branches = await accessibleBranches(client, organizationId);
   const branch = branches.some(b => b.id === f.branch) ? f.branch! : "";
   const status = STATUS.some(([v]) => v === f.status) ? f.status ?? "" : "";
   const search = (f.q ?? "").slice(0, 80);
   const page = Math.max(1, Math.min(10000, Number.parseInt(f.page ?? "1", 10) || 1));
-  const { data, error } = await client.rpc("inventory_overview", { p_organization_id: organizationId, p_branch_id: branch || null, p_search: search || null, p_status: status || null, p_limit: PAGE_SIZE + 1, p_offset: (page - 1) * PAGE_SIZE });
+  const [{ data, error }, { data: counts }] = await Promise.all([
+    client.rpc("inventory_overview", { p_organization_id: organizationId, p_branch_id: branch || null, p_search: search || null, p_status: status || null, p_limit: PAGE_SIZE + 1, p_offset: (page - 1) * PAGE_SIZE }),
+    countsRequest,
+  ]);
   if (error) throw new Error("Unable to load inventory");
   const ov = data as Overview;
   const { items, hasNextPage } = getPageWindow(ov.rows);
   const canCount = ws.can("inventory.write");
-  const { data: counts } = await client.from("stock_counts").select("id,name,status,created_at,branch_id").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(10);
   const branchName = new Map(branches.map(b => [b.id, b.name]));
   const link = (target: number) => `?${new URLSearchParams({ page: String(target), branch, q: search, status })}`;
   return <main className="workspace workspace-panel">

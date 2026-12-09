@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { landingPerformance } from "./performance";
 
 /**
  * Drives the landing page. It measures how far each [data-scene] has travelled and writes two CSS variables on it:
@@ -10,7 +11,7 @@ import { useEffect } from "react";
  * With reduced motion (or a very short window) it freezes every scene in its finished state instead.
  */
 type Track = { el: HTMLElement; keys: [number, number][]; prefix: string; suffix: string; dec: number; varName?: string; text: boolean; last: number };
-type Scene = { el: HTMLElement; stage: HTMLElement; stageH: number; still: number; tracks: Track[]; p: number; e: number };
+type Scene = { el: HTMLElement; stage: HTMLElement; top: number; height: number; stageH: number; still: number; tracks: Track[]; p: number; e: number };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
@@ -27,18 +28,24 @@ export function JourneyEngine() {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>("[data-journey]");
     if (!root) return;
+    const performance = landingPerformance();
+    const lite = performance === "lite";
+    const page = root.parentElement;
+    if (page) page.dataset.performance = performance;
     const scenes: Scene[] = Array.from(root.querySelectorAll<HTMLElement>("[data-scene]")).map(el => ({
-      el, stage: el.firstElementChild as HTMLElement, stageH: window.innerHeight, still: Number(el.dataset.still ?? 1), p: -1, e: -1,
+      el, stage: el.firstElementChild as HTMLElement, top: 0, height: 0, stageH: window.innerHeight, still: Number(el.dataset.still ?? 1), p: -1, e: -1,
       tracks: Array.from(el.querySelectorAll<HTMLElement>("[data-track]")).map(t => ({
         el: t, prefix: t.dataset.prefix ?? "", suffix: t.dataset.suffix ?? "", dec: Number(t.dataset.dec ?? 0), varName: t.dataset.var, text: t.hasAttribute("data-text"), last: NaN,
         keys: t.dataset.track!.split(",").map(k => k.split(":").map(Number) as [number, number]),
       })),
     }));
     const rail = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-rail] a"));
+    const railTargets = rail.map(a => document.getElementById(a.dataset.for ?? a.hash.slice(1)));
+    let railBounds: Array<{ top: number; height: number } | null> = [];
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const fine = matchMedia("(pointer: fine)");
     const live = new Set<HTMLElement>();
-    let frame = 0, pointerFrame = 0, still = false;
+    let frame = 0, pointerFrame = 0, still = false, lastPaint = 0;
     let tx = 0, ty = 0, cx = 0, cy = 0;
 
     const formats = new Map<number, Intl.NumberFormat>();
@@ -63,24 +70,20 @@ export function JourneyEngine() {
       }
       if (Math.abs(e - s.e) > 0.0004) { s.e = e; s.el.style.setProperty("--e", e.toFixed(4)); }
     }
-    function paint() {
+    function paint(time: number) {
+      if (lite && time - lastPaint < 32) { frame = requestAnimationFrame(paint); return; }
+      lastPaint = time;
       frame = 0;
       const vh = window.innerHeight;
-      // Read geometry together before changing scene styles or counter text.
-      const bounds = new Map(scenes.map(s => [s.el, s.el.getBoundingClientRect()]));
-      const jr = root!.getBoundingClientRect();
-      const active = rail.map(a => {
-        const el = document.getElementById(a.dataset.for ?? a.hash.slice(1));
-        const r = el && (bounds.get(el) ?? el.getBoundingClientRect());
-        return !!r && r.top < vh * 0.5 && r.bottom > vh * 0.5;
-      });
+      // Scene layout is measured on resize; scrolling reads only the journey's position.
+      const rootTop = root!.getBoundingClientRect().top;
+      const active = railBounds.map(r => !!r && rootTop + r.top < vh * 0.5 && rootTop + r.top + r.height > vh * 0.5);
       scenes.forEach(s => {
-        const r = bounds.get(s.el)!;
-        if (r.bottom < -vh * 0.2 || r.top > vh * 1.2) return;
-        const travel = Math.max(1, r.height - s.stageH);
-        apply(s, clamp(-r.top / travel), clamp(1 - r.top / vh));
+        const top = rootTop + s.top;
+        if (top + s.height < -vh * 0.2 || top > vh * 1.2) return;
+        const travel = Math.max(1, s.height - s.stageH);
+        apply(s, clamp(-top / travel), clamp(1 - top / vh));
       });
-      root!.style.setProperty("--j", clamp(-jr.top / Math.max(1, jr.height - vh)).toFixed(4));
       rail.forEach((a, index) => {
         if (active[index] === a.hasAttribute("aria-current")) return;
         if (active[index]) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
@@ -90,7 +93,13 @@ export function JourneyEngine() {
     function measure() {
       still = motion.matches || window.innerHeight < 560;
       root!.toggleAttribute("data-still", still);
-      scenes.forEach(s => { s.stageH = s.stage.offsetHeight || window.innerHeight; });
+      const rootTop = root!.getBoundingClientRect().top;
+      scenes.forEach(s => {
+        s.top = s.el.getBoundingClientRect().top - rootTop;
+        s.height = s.el.offsetHeight;
+        s.stageH = s.stage.offsetHeight || window.innerHeight;
+      });
+      railBounds = railTargets.map(el => el ? { top: el.getBoundingClientRect().top - rootTop, height: el.offsetHeight } : null);
       if (still) {
         cancelAnimationFrame(frame); frame = 0;
         scenes.forEach(s => { s.p = -1; s.e = -1; apply(s, s.still, 1); });
@@ -100,12 +109,12 @@ export function JourneyEngine() {
 
     function glide() {
       pointerFrame = 0;
-      cx += (tx - cx) * 0.09; cy += (ty - cy) * 0.09;
+      cx += (tx - cx) * 0.16; cy += (ty - cy) * 0.16;
       live.forEach(el => { el.style.setProperty("--mx", cx.toFixed(3)); el.style.setProperty("--my", cy.toFixed(3)); });
       if (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002) pointerFrame = requestAnimationFrame(glide);
     }
     function pointer(ev: PointerEvent) {
-      if (still || !fine.matches) return;
+      if (still || lite || !fine.matches) return;
       tx = ev.clientX / window.innerWidth * 2 - 1; ty = ev.clientY / window.innerHeight * 2 - 1;
       if (!pointerFrame) pointerFrame = requestAnimationFrame(glide);
     }
@@ -140,6 +149,7 @@ export function JourneyEngine() {
       window.removeEventListener("pointermove", pointer);
       document.removeEventListener("click", jump);
       motion.removeEventListener("change", measure);
+      if (page) delete page.dataset.performance;
     };
   }, []);
   return null;

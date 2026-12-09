@@ -30,7 +30,7 @@
 .sheet { display: none; }
 
 /* ───────── Journey canvas and scene mechanics ───────── */
-.journey { --mx: 0; --my: 0; --j: 0; position: relative; background: linear-gradient(180deg, var(--bg) 0, var(--bg2) 22%, var(--bg3) 58%, #081424 100%); }
+.journey { --mx: 0; --my: 0; position: relative; background: linear-gradient(180deg, var(--bg) 0, var(--bg2) 22%, var(--bg3) 58%, #081424 100%); }
 .scene {
   --p: 0; --e: 1; --mx: 0; --my: 0;
   --in: clamp(0, calc((var(--e) - .45) / .45), 1);
@@ -41,7 +41,7 @@
 .scene + .scene { margin-top: -45svh; }
 .stage { position: sticky; top: 0; z-index: 0; isolation: isolate; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(24px, 4vw, 80px); height: 100svh; min-height: 560px; padding: clamp(76px, 11svh, 116px) var(--pad) clamp(28px, 6svh, 64px); overflow: clip; }
 .glow { position: absolute; inset: 0; z-index: -1; opacity: var(--vis); background: radial-gradient(ellipse 60% 55% at calc(72% + var(--mx) * 4%) calc(50% + var(--my) * 4%), #1f6bf233, transparent 70%), radial-gradient(ellipse 40% 40% at 8% 92%, #3a86ff1f, transparent 70%); }
-.copy { position: relative; z-index: 2; max-width: 34rem; opacity: var(--vis); transform: translate3d(0, calc((1 - var(--in)) * 70px - var(--out) * 36px), 0); }
+.copy { position: relative; z-index: 2; max-width: 34rem; opacity: var(--vis); transform: translateY(calc((1 - var(--in)) * 70px - var(--out) * 36px)); }
 .kicker { display: block; color: var(--ice); font-size: 12px; font-weight: 760; letter-spacing: .17em; text-transform: uppercase; }
 .kicker b { margin-right: .7em; color: var(--sky); }
 .copy h2 { margin: 16px 0 20px; color: #fff; font-size: clamp(36px, 4.6vw, 84px); font-weight: 740; line-height: 1; letter-spacing: -.06em; text-wrap: balance; }
@@ -76,7 +76,7 @@
 .orbA { right: -8%; top: -12%; width: 46vmax; height: 46vmax; background: radial-gradient(circle, #1f6bf266, transparent 65%); }
 .orbB { left: -14%; bottom: -24%; width: 38vmax; height: 38vmax; background: radial-gradient(circle, #3a86ff38, transparent 65%); animation-delay: -6s; }
 .mote { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); border-radius: 50%; background: var(--ice); opacity: .4; animation: mote 9s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1s); }
-.heroCopy { position: relative; z-index: 3; max-width: 620px; opacity: calc(1 - var(--p) * 1.8); transform: translate3d(0, calc(var(--p) * -70px), 0); }
+.heroCopy { position: relative; z-index: 3; max-width: 620px; opacity: calc(1 - var(--p) * 1.8); transform: translateY(calc(var(--p) * -70px)); }
 .heroCopy > * { animation: rise .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * .1s + .1s); }
 .heroCopy .kicker { color: #c5e7ff; }
 .heroCopy h1 { margin: 22px 0; color: #fff; font-size: clamp(46px, 6.6vw, 124px); font-weight: 760; line-height: .93; letter-spacing: -.07em; text-wrap: balance; }
@@ -285,7 +285,7 @@
 .satellite { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 50px; height: 50px; margin: -25px; border: 1px solid var(--line2); border-radius: 16px; color: var(--ice); background: #0d2348ee; box-shadow: 0 14px 30px #0007; opacity: var(--kf); transform: rotate(calc(var(--a) * 1deg + var(--p) * 40deg)) translateY(calc(-1 * (46cqmin + (1 - var(--kf)) * 70cqmin))); }
 .satellite svg { transform: rotate(calc(var(--a) * -1deg - var(--p) * 40deg)); }
 .core { position: absolute; left: 50%; top: 50%; padding: 18px 26px; border: 1px solid #9ed8ff55; border-radius: 22px; background: #0d2348f0; box-shadow: 0 0 90px #1f6bf27a; transform: translate(-50%, -50%) scale(calc(.7 + var(--kf) * .3)); }
-.finalCopy { position: relative; z-index: 2; max-width: 980px; opacity: clamp(0, calc(var(--in) * 1.4), 1); transform: translate3d(0, calc((1 - var(--in)) * 80px), 0); }
+.finalCopy { position: relative; z-index: 2; max-width: 980px; opacity: clamp(0, calc(var(--in) * 1.4), 1); transform: translateY(calc((1 - var(--in)) * 80px)); }
 .finalCopy h2 { color: #fff; font-size: clamp(36px, 6vw, 100px); font-weight: 760; line-height: .98; letter-spacing: -.07em; text-wrap: balance; }
 .finalCopy h2 em { font-style: normal; background: linear-gradient(100deg, #e3f4ff, var(--ice) 45%, var(--sky)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .finalCopy p { max-width: 44ch; margin: 18px auto 0; color: #d9e5f3; font-size: clamp(16px, 1.4vw, 21px); line-height: 1.55; }
@@ -314,6 +314,17 @@
 
 /* Infinite loops only run while their scene is on screen. */
 .scene:not([data-live]) :is(.float, .orb, .mote, .spark i, .devicePay, .wireFlow, .hubRing, .hubRing2, .node i, .cue svg) { animation-play-state: paused; }
+
+/* Keep the composition and scroll scenes intact on devices with limited resources. */
+.page[data-performance="lite"] .scene :is(.float, .orb, .mote, .spark i, .devicePay, .wireFlow, .hubRing, .hubRing2, .node i, .cue svg) { animation: none; }
+.page[data-performance="lite"] .scene[data-live] :is(.exhibit, .copy) { will-change: auto; }
+.page[data-performance="lite"] :is(.solid, .float, .btnGhost, .sheet) { backdrop-filter: none; }
+
+/* Keep text out of a promoted layer and define the existing 3D card edges more clearly. */
+.page[data-performance="high"] .scene[data-live] .copy { will-change: auto; }
+.page[data-performance="high"] :is(.device, .terminal, .panel, .dash, .matrix) { border-color: #3b6093a3; }
+.page[data-performance="high"] :is(.float, .chip, .toast) { border-color: #9ed8ff70; }
+:global(html.light) .page[data-performance="high"] :is(.device, .terminal, .panel, .dash, .matrix, .float, .chip, .toast) { border-color: #bacfe8; }
 
 /* ───────── Responsive ───────── */
 @media (min-width: 1280px) { .rail { display: flex; } }

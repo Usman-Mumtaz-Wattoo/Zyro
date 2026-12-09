@@ -169,6 +169,7 @@ export function WorkspaceShell({
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [prefetchHref, setPrefetchHref] = useState<string | null>(null);
   const dark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
   const title = pageTitles.find(([path]) => path.endsWith("/") ? pathname.startsWith(path) : path === pathname)?.[1] ?? "Workspace";
   const activeHref = navGroups.flatMap(group => group.items)
@@ -208,7 +209,10 @@ export function WorkspaceShell({
               {items.map((item) => {
                 const IconComponent = item.icon;
                 const active = item.href === activeHref;
-                return <Link className={`nav-item${active ? " active" : ""}`} href={item.href} key={item.href} aria-current={active ? "page" : undefined} onClick={() => setMenuOpen(false)}>
+                return <Link className={`nav-item${active ? " active" : ""}`} href={item.href} key={item.href} aria-current={active ? "page" : undefined}
+                  prefetch={prefetchHref === item.href ? true : undefined}
+                  onMouseEnter={() => setPrefetchHref(item.href)} onFocus={() => setPrefetchHref(item.href)}
+                  onClick={() => setMenuOpen(false)}>
                   <IconComponent size={17} strokeWidth={1.9} /><span>{item.label}</span>
                   {item.href === "/workspace/pos" && <span className="nav-badge">Cashier</span>}
                 </Link>;
