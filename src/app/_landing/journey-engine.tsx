@@ -30,6 +30,7 @@ export function JourneyEngine() {
     if (!root) return;
     const performance = landingPerformance();
     const lite = performance === "lite";
+    const precision = performance === "high" ? 5 : 4;
     const page = root.parentElement;
     if (page) page.dataset.performance = performance;
     const scenes: Scene[] = Array.from(root.querySelectorAll<HTMLElement>("[data-scene]")).map(el => ({
@@ -59,7 +60,7 @@ export function JourneyEngine() {
     };
     function apply(s: Scene, p: number, e: number) {
       if (Math.abs(p - s.p) > 0.0004) {
-        s.p = p; s.el.style.setProperty("--p", p.toFixed(4));
+        s.p = p; s.el.style.setProperty("--p", p.toFixed(precision));
         for (const t of s.tracks) {
           const v = sample(t.keys, p);
           if (Math.abs(v - t.last) < 1e-3) continue;
@@ -68,7 +69,8 @@ export function JourneyEngine() {
           if (t.text) t.el.textContent = fmt(v, t);
         }
       }
-      if (Math.abs(e - s.e) > 0.0004) { s.e = e; s.el.style.setProperty("--e", e.toFixed(4)); }
+      if (Math.abs(e - s.e) > 0.0004) { s.e = e; s.el.style.setProperty("--e", e.toFixed(precision)); }
+      if (performance === "high") s.el.toggleAttribute("data-settled", e >= 0.9 && p <= 0.9);
     }
     function paint(time: number) {
       if (lite && time - lastPaint < 32) { frame = requestAnimationFrame(paint); return; }
@@ -110,7 +112,7 @@ export function JourneyEngine() {
     function glide() {
       pointerFrame = 0;
       cx += (tx - cx) * 0.16; cy += (ty - cy) * 0.16;
-      live.forEach(el => { el.style.setProperty("--mx", cx.toFixed(3)); el.style.setProperty("--my", cy.toFixed(3)); });
+      live.forEach(el => { el.style.setProperty("--mx", cx.toFixed(precision)); el.style.setProperty("--my", cy.toFixed(precision)); });
       if (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002) pointerFrame = requestAnimationFrame(glide);
     }
     function pointer(ev: PointerEvent) {

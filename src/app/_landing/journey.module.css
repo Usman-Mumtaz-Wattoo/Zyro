@@ -322,6 +322,8 @@
 
 /* Keep text out of a promoted layer and define the existing 3D card edges more clearly. */
 .page[data-performance="high"] .scene[data-live] .copy { will-change: auto; }
+.page[data-performance="high"] .scene[data-settled] :is(.copy, .finalCopy, .exhibit) { transform: none; }
+.page[data-performance="high"] .hero .device { transform: none; }
 .page[data-performance="high"] :is(.device, .terminal, .panel, .dash, .matrix) { border-color: #3b6093a3; }
 .page[data-performance="high"] :is(.float, .chip, .toast) { border-color: #9ed8ff70; }
 :global(html.light) .page[data-performance="high"] :is(.device, .terminal, .panel, .dash, .matrix, .float, .chip, .toast) { border-color: #bacfe8; }
