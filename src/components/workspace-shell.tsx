@@ -40,6 +40,7 @@ import {
   X,
 } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
+import { WorkspaceNavigationPreloader } from "@/components/workspace-navigation-preloader";
 import { can as canWith, type Permission } from "@/lib/permissions";
 
 type Icon = typeof LayoutDashboard;
@@ -187,6 +188,7 @@ export function WorkspaceShell({
 
   return (
     <div className="app-shell">
+      {gate === "open" && <WorkspaceNavigationPreloader />}
       <aside className={`app-sidebar${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
         <div className="sidebar-brand">
           <BrandLogo compact />
