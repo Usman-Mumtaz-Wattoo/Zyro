@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 import { parseMoney } from "@/lib/money/calculate";
@@ -11,7 +11,7 @@ const schema = z.object({
   kind: z.enum(["percent", "fixed"]), value: z.string().trim().min(1).max(12), minSubtotal: z.string().trim().max(12), maxDiscount: z.string().trim().max(12),
   startsOn: dateField, endsOn: dateField, maxRedemptions: z.string().trim().max(7), active: z.enum(["true", "false"]),
 });
-const back = (message: string, ok = false): never => redirect(`/workspace/marketing?${ok ? "saved" : "error"}=${encodeURIComponent(message)}`);
+const back = (message: string, ok = false): never => redirect(`/workspace/marketing?${ok ? "saved" : "error"}=${encodeURIComponent(message)}&refresh=${randomUUID()}`);
 
 export async function saveCoupon(form: FormData) {
   const { client, organizationId } = await requireWorkspace("settings.write");
@@ -33,6 +33,5 @@ export async function saveCoupon(form: FormData) {
     p_max_redemptions: redemptions, p_active: d.active === "true",
   });
   if (error) return back(error.code === "22023" || error.code === "23505" ? error.message : error.code === "42501" ? "You do not have permission to manage coupons." : "The coupon could not be saved.");
-  revalidatePath("/workspace/marketing");
   return back("Coupon saved.", true);
 }

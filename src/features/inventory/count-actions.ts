@@ -1,5 +1,6 @@
 "use server";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/permissions/workspace";
@@ -7,7 +8,7 @@ import { requireWorkspace } from "@/lib/permissions/workspace";
 // Only errors raised by our own RPCs carry safe, user-facing text.
 const SAFE_CODES = new Set(["22023", "42501"]);
 const msg = (e: { code?: string; message: string }, fallback: string) => encodeURIComponent(e.code && SAFE_CODES.has(e.code) ? e.message : fallback);
-const back = (path: string, key: "error" | "ok", text: string): never => redirect(`${path}${path.includes("?") ? "&" : "?"}${key}=${text}`);
+const back = (path: string, key: "error" | "ok", text: string): never => redirect(`${path}${path.includes("?") ? "&" : "?"}${key}=${text}&refresh=${randomUUID()}`);
 
 export async function startCount(form: FormData) {
   const { client, organizationId } = await requireWorkspace("inventory.write");
@@ -35,7 +36,6 @@ export async function saveCountLines(form: FormData) {
   }
   const { error } = await client.rpc("save_stock_count_lines", { p_organization_id: organizationId, p_count_id: countId.data, p_lines: lines });
   if (error) return back(path, "error", msg(error, "Could not save the count."));
-  revalidatePath(path);
   return back(path, "ok", encodeURIComponent(`Saved ${lines.length} counted line(s).`));
 }
 
