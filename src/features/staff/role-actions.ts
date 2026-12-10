@@ -1,6 +1,5 @@
 "use server";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 
 export type RoleState = { error?: string; message?: string };
@@ -10,7 +9,6 @@ const SAFE_CODES = new Set(["22023", "23505", "42501"]);
 function failure(error: { code?: string; message: string }, fallback: string): RoleState {
   return { error: error.code && SAFE_CODES.has(error.code) ? error.message : fallback };
 }
-const refresh = () => revalidatePath("/workspace/staff");
 
 const roleSchema = z.object({
   roleId: z.uuid().optional(),
@@ -31,7 +29,6 @@ export async function saveRole(_state: RoleState, form: FormData): Promise<RoleS
     p_name: parsed.data.name, p_description: parsed.data.description, p_permissions: parsed.data.permissions,
   });
   if (error) return failure(error, "Could not save the role. Try again.");
-  refresh();
   return { message: parsed.data.roleId ? "Role updated." : "Role created." };
 }
 
@@ -41,7 +38,6 @@ export async function setRoleActive(_state: RoleState, form: FormData): Promise<
   if (!parsed.success) return { error: "Invalid role." };
   const { error } = await client.rpc("set_custom_role_active", { p_organization_id: organizationId, p_role_id: parsed.data.roleId, p_active: parsed.data.active === "true" });
   if (error) return failure(error, "Could not update the role.");
-  refresh();
   return { message: parsed.data.active === "true" ? "Role activated." : "Role deactivated." };
 }
 
@@ -56,7 +52,6 @@ export async function changeMemberRole(_state: RoleState, form: FormData): Promi
   if (!builtin && !custom) return { error: "Choose a role." };
   const { error } = await client.rpc("set_member_role", { p_organization_id: organizationId, p_user_id: parsed.data.userId, p_role_key: builtin, p_custom_role_id: custom });
   if (error) return failure(error, "Could not change the role.");
-  refresh();
   return { message: "Role updated." };
 }
 
@@ -66,6 +61,5 @@ export async function setMemberActive(_state: RoleState, form: FormData): Promis
   if (!parsed.success) return { error: "Invalid team member." };
   const { error } = await client.rpc("set_member_active", { p_organization_id: organizationId, p_user_id: parsed.data.userId, p_active: parsed.data.active === "true" });
   if (error) return failure(error, "Could not update access.");
-  refresh();
   return { message: parsed.data.active === "true" ? "Access restored." : "Access removed." };
 }

@@ -1,5 +1,6 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createInvitation } from "./actions";
 
 export function InvitationForm({ branches, cashierOnly = false, automaticEmail = false }: {
@@ -8,6 +9,8 @@ export function InvitationForm({ branches, cashierOnly = false, automaticEmail =
   branches: { id: string; name: string }[];
 }) {
   const [state, action, pending] = useActionState(createInvitation, {});
+  const router = useRouter();
+  useEffect(() => { if (state.message) router.refresh(); }, [router, state]);
   const [copiedPath, setCopiedPath] = useState("");
   const [copyFailedPath, setCopyFailedPath] = useState("");
   const { invitePath, recipientEmail, inviteOrigin } = state;
