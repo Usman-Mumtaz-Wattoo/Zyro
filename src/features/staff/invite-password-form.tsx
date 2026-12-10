@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
+import { AcceptInvitationForm } from "./accept-form";
 import { setInvitedPassword, verifyInvitedEmail } from "./setup-action";
 
 export function InviteVerificationForm({ token, email, signInHref }: { token: string; email: string; signInHref: string }) {
@@ -30,4 +31,14 @@ export function InvitePasswordForm({ token }: { token: string }) {
     {state.error && <p role="alert" className="error">{state.error}</p>}
     <button className="button" disabled={pending}>{pending ? "Setting up…" : "Set password and join"}</button>
   </form>;
+}
+
+export function InviteAccountSetup({ token }: { token: string }) {
+  const [existing, setExisting] = useState(false);
+  return <>
+    {existing ? <AcceptInvitationForm token={token} /> : <InvitePasswordForm token={token} />}
+    <button type="button" className="button secondary" onClick={() => setExisting(value => !value)}>
+      {existing ? "Set a password instead" : "Already have a password? Join with your existing account"}
+    </button>
+  </>;
 }

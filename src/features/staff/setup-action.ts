@@ -64,7 +64,10 @@ export async function setInvitedPassword(_state: SetupState, form: FormData): Pr
   try {
     const client = await createClient();
     const invite = await staffInviteDetails(client, token.data);
-    if (!invite?.needs_password) return { error: "Verify your invited email before setting a password. If you already have a password, sign in to accept." };
+    const { data: session, error: sessionError } = await client.auth.getUser();
+    if (!invite || sessionError || !session.user?.email_confirmed_at || session.user.email?.toLowerCase() !== invite.email) {
+      return { error: "Verify the invited email before setting your password." };
+    }
     const { error } = await client.auth.updateUser({ password: password.data });
     if (error) return { error: "Unable to save your password. Check the password requirements and try again." };
     const accepted = await client.rpc("accept_staff_invitation", { p_token_hash: hashStaffInvite(token.data) });

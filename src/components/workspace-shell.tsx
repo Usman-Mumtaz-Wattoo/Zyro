@@ -2,9 +2,9 @@
 import { BrandLogo } from "@/components/brand-logo";
 
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeftRight,
   BarChart3,
@@ -168,6 +168,30 @@ export function WorkspaceShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const search = searchParams.toString();
+  const refreshId = searchParams.get("refresh");
+  const [freshPages, setFreshPages] = useState<Record<string, string>>({});
+  const seenRefreshIds = useRef(new Set<string>());
+  useEffect(() => {
+    if (!refreshId || !/^[0-9a-f-]{32,36}$/.test(refreshId) || seenRefreshIds.current.has(refreshId)) return;
+    seenRefreshIds.current.add(refreshId);
+    const updatedUrl = `${pathname}?${search}`;
+    setFreshPages(current => current[pathname] === updatedUrl ? current : { ...current, [pathname]: updatedUrl });
+  }, [pathname, search, refreshId]);
+  useEffect(() => {
+    const latest = freshPages[pathname];
+    if (!latest || refreshId) return;
+    // An older table link or browser Back may still target the original URL.
+    // Keep its filters and use the latest mutation's cache key for fresh data.
+    const version = new URLSearchParams(latest.split("?")[1]).get("refresh");
+    if (!version) return;
+    if (!search) { router.replace(latest, { scroll: false }); return; }
+    const params = new URLSearchParams(search);
+    params.set("refresh", version);
+    router.replace(`${pathname}?${params}`, { scroll: false });
+  }, [pathname, search, refreshId, freshPages, router]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [prefetchHref, setPrefetchHref] = useState<string | null>(null);
@@ -211,7 +235,7 @@ export function WorkspaceShell({
               {items.map((item) => {
                 const IconComponent = item.icon;
                 const active = item.href === activeHref;
-                return <Link className={`nav-item${active ? " active" : ""}`} href={item.href} key={item.href} aria-current={active ? "page" : undefined}
+                return <Link className={`nav-item${active ? " active" : ""}`} href={freshPages[item.href] ?? item.href} key={item.href} aria-current={active ? "page" : undefined}
                   prefetch={prefetchHref === item.href ? true : undefined}
                   onMouseEnter={() => setPrefetchHref(item.href)} onFocus={() => setPrefetchHref(item.href)}
                   onClick={() => setMenuOpen(false)}>
@@ -244,7 +268,7 @@ export function WorkspaceShell({
             <span className="context-pill"><span>Business</span><strong>{organizationName}</strong></span>
             <span className="context-pill branch-pill"><span>Locations</span><strong>{branchCount} active {branchCount === 1 ? "branch" : "branches"}</strong></span>
             <span className={`role-pill role-${role.toLowerCase()}`}>{roleLabel}</span>
-            {gate === "open" && canWith(permissions, "pos.sell") && pathname !== "/workspace/pos" && <Link className="button quick-sale" href="/workspace/pos"><ShoppingBag size={15} /> Quick sale</Link>}
+            {gate === "open" && canWith(permissions, "pos.sell") && pathname !== "/workspace/pos" && <Link className="button quick-sale" href={freshPages["/workspace/pos"] ?? "/workspace/pos"}><ShoppingBag size={15} /> Quick sale</Link>}
             <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Switch to light mode" : "Switch to dark mode"}>
               {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
@@ -261,4 +285,3 @@ export function WorkspaceShell({
     </div>
   );
 }
-

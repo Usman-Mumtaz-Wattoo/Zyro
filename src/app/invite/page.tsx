@@ -5,8 +5,7 @@ import { AuthThemeToggle } from "@/components/auth-theme-toggle";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { EmailedInvitationForm } from "@/features/staff/emailed-invitation-form";
-import { AcceptInvitationForm } from "@/features/staff/accept-form";
-import { InvitePasswordForm, InviteVerificationForm } from "@/features/staff/invite-password-form";
+import { InviteAccountSetup, InvitePasswordForm, InviteVerificationForm } from "@/features/staff/invite-password-form";
 import { staffInviteDetails, staffInviteToken, staffRoles } from "@/features/staff/invite-setup";
 import styles from "./invite.module.css";
 
@@ -53,7 +52,7 @@ export default async function Invite({ searchParams }: { searchParams: Promise<{
         {params.verification === "expired" && <p role="alert" className="error">This verification link could not be used. Open it in the browser where you accepted the invitation.</p>}
         {params.delivery === "email" ? <EmailedInvitationForm token={token.data} email={invite.email} />
           : sameEmail && invite.needs_password ? <InvitePasswordForm token={token.data} />
-          : sameEmail ? <AcceptInvitationForm token={token.data} />
+          : sameEmail ? <InviteAccountSetup token={token.data} />
           : <InviteVerificationForm token={token.data} email={invite.email} signInHref={signInHref} />}
       </> : <>
         <h1 id="invite-title">Invitation unavailable</h1>
