@@ -32,8 +32,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   return <main className="workspace workspace-panel">
     <Link className="eyebrow" href="/workspace">← WORKSPACE</Link>
     <PageHeader icon={BarChart3} title="Reports" description="Completed sales for the period. Download as Excel, PDF or CSV."
-      actions={ok && !failure ? <><Link className="button secondary" href={`/workspace/reports/export?${qs(group)}`}>CSV</Link><Link className="button secondary" href={`/workspace/reports/export?${qs(group)}&format=xlsx`}>Excel</Link><Link className="button secondary" href={`/workspace/reports/export?${qs(group)}&format=pdf`}>PDF</Link></> : undefined} />
-    <nav className="header-actions" aria-label="Report type">{GROUPS.filter(([k]) => k !== "profit" || canCosts).map(([k, l]) => <Link key={k} className={k === group ? "button" : "button secondary"} href={`?${qs(k)}`}>{l}</Link>)}</nav>
+      actions={ok && !failure ? <><a className="button secondary" href={`/workspace/reports/export?${qs(group)}`}>CSV</a><a className="button secondary" href={`/workspace/reports/export?${qs(group)}&format=xlsx`}>Excel</a><a className="button secondary" href={`/workspace/reports/export?${qs(group)}&format=pdf`}>PDF</a></> : undefined} />
+    <nav className="header-actions" aria-label="Report type">{GROUPS.filter(([k]) => k !== "profit" || canCosts).map(([k, l]) => <Link key={k} prefetch={false} className={k === group ? "button" : "button secondary"} href={`?${qs(k)}`}>{l}</Link>)}</nav>
     <form className="search-bar"><input type="hidden" name="group" value={group} />
       <label>Branch<select name="branch" defaultValue={branch}><option value="">All my branches</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
       <label>From<input type="date" name="from" defaultValue={parsed.from} /></label><label>To<input type="date" name="to" defaultValue={parsed.to} /></label>

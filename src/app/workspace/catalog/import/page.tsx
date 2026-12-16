@@ -1,3 +1,5 @@
+import { WorkspaceTabs } from "@/components/workspace-tabs";
+import { catalogTabs } from "@/features/catalog/tabs";
 import Link from "next/link";
 import { Upload } from "lucide-react";
 import { requireWorkspace } from "@/lib/permissions/workspace";
@@ -11,6 +13,7 @@ export default async function ImportProductsPage() {
   return <main className="workspace workspace-panel">
     <Link className="eyebrow" href="/workspace/catalog">← CATALOG</Link>
     <PageHeader icon={Upload} title="Import products" description="Add many products at once from a CSV file saved from Excel or Google Sheets." />
+    <WorkspaceTabs label="Product catalog" selected="/workspace/catalog/import" tabs={catalogTabs} />
     <section className="setup-card">
       <h2>File format</h2>
       <p>The first row must name the columns. Required: <code>name</code>, <code>sku</code>, <code>price</code>. Optional: <code>barcode</code>, <code>cost</code>, <code>tax_class</code> (goods, service or exempt; default goods), <code>opening_qty</code> (default 0). Prices are in rupees, for example 250 or 250.50.</p>

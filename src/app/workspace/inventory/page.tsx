@@ -36,7 +36,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const link = (target: number) => `?${new URLSearchParams({ page: String(target), branch, q: search, status })}`;
   return <main className="workspace workspace-panel">
     <Link className="eyebrow" href="/workspace">← WORKSPACE</Link>
-    <PageHeader icon={Boxes} title="Inventory control" description="Stock levels across your branches, plus physical stock counts." />
+    <PageHeader icon={Boxes} title="Inventory control" description="Stock levels across your branches, plus physical stock counts." actions={<div className="header-actions"><Link prefetch={false} className="button secondary" href="/workspace/inventory/movements">Stock movements</Link><Link prefetch={false} className="button secondary" href="/workspace/inventory/reorder">Reorder suggestions</Link></div>} />
     {f.error && <p role="alert" className="error">{f.error}</p>}{f.ok && <p role="status">{f.ok}</p>}
     <section className="metric-grid">
       <StatCard label="Stocked lines" value={ov.summary.lines} />

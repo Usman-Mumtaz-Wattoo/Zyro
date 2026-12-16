@@ -1,3 +1,5 @@
+import { WorkspaceTabs } from "@/components/workspace-tabs";
+import { catalogTabs } from "@/features/catalog/tabs";
 import { singleValueParams } from "@/lib/query-params";
 import { Tags as SectionIcon } from "lucide-react";
 import Link from "next/link";
@@ -17,6 +19,7 @@ export default async function Categories({ searchParams }: { searchParams: Promi
   return <main className="workspace workspace-panel">
     <Link className="eyebrow" href="/workspace/catalog">← PRODUCT CATALOG</Link>
     <header className="section-banner"><SectionIcon aria-hidden="true" className="section-symbol" /><div><h1>Categories</h1><p className="muted">Organize products for faster catalog browsing.</p></div><Link className="button secondary" href="/workspace/catalog/new">Add product</Link></header>
+    <WorkspaceTabs label="Product catalog" selected="/workspace/catalog/categories" tabs={catalogTabs} />
     <div className="content-columns">
       <section className="panel">
         <div className="panel-heading"><div><h2>Category list</h2><p>Select one to see its products.</p></div></div>

@@ -138,7 +138,7 @@
 .cart { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); }
 .cartTitle { font-size: 13px; }
 .cart > ul { display: grid; gap: 8px; }
-.line { --k: clamp(0, calc((var(--p) - var(--a)) * 14), 1); display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 12px; opacity: var(--k); transform: translate3d(calc((1 - var(--k)) * 40px), 0, 0); }
+.line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 12px; }
 .line b { display: block; font-size: 12px; }
 .line small { color: var(--muted); font-size: 11px; }
 .lineIcon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: var(--ice); background: #14315f; }

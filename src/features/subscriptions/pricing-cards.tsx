@@ -24,7 +24,7 @@ export function PricingCards({ plans, configured }: { plans: PublicPlan[]; confi
         <p className={styles.annual}>{interval === "yearly" && savings > 0 ? `Save ${money(savings, plan.currency)} compared with monthly billing` : "Billed at the selected interval"}</p>
         {starter && <p className={styles.trial}>{plan.trial_days}-day free trial · Rs. 0 card verification</p>}
         {configured ? <Link className={styles.cta} href={`/pricing/select?plan=${encodeURIComponent(plan.code ?? plan.id)}&interval=${interval}`}>{starter ? "Start free trial" : `Choose ${plan.name}`}</Link> : <span className={styles.unavailable}>Registration is temporarily unavailable</span>}
-        <ul>{plan.features.map(f => <li key={f.feature}>{f.limit !== null ? `Up to ${f.limit} ${labels[f.feature] ?? f.feature}` : ["branches","staff","products"].includes(f.feature) ? `Unlimited ${labels[f.feature] ?? f.feature}` : labels[f.feature] ?? f.feature}</li>)}</ul>
+        <ul>{plan.features.map(f => <li key={f.feature}>{f.limit === 1 && f.feature === "branches" ? "1 Branch" : f.limit !== null ? `Up to ${f.limit} ${labels[f.feature] ?? f.feature}` : ["branches","staff","products"].includes(f.feature) ? `Unlimited ${labels[f.feature] ?? f.feature}` : labels[f.feature] ?? f.feature}</li>)}</ul>
       </article>;
     })}</div>
     <p className={styles.note}>Prices exclude any applicable tax, which appears on your invoice. {plans.find(plan => plan.code === "starter")?.trial_days ? `The Starter trial ends after ${plans.find(plan => plan.code === "starter")?.trial_days} days. ` : ""}There is no permanent free plan. A confirmed payment is required for paid access; no automatic charge is made.</p>

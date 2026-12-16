@@ -35,3 +35,17 @@ test("saved theme loads without a client-rendered script warning", async ({ page
   expect(scriptWarnings).toEqual([]);
 });
 
+test("checkout and analytics previews show complete sample totals before scrolling", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.goto("http://127.0.0.1:3100/");
+    for (const total of ["Rs 3,700", "Rs 370", "Rs 4,070"]) {
+      await expect(page.locator("#checkout").getByText(total, { exact: true })).toHaveCount(1);
+    }
+    await expect(page.locator("#reports").getByText("Rs 482,300", { exact: true })).toHaveCount(1);
+    await expect(page.locator("#reports").getByText("128", { exact: true })).toHaveCount(1);
+  } finally {
+    await page.close();
+  }
+});
+

@@ -2,6 +2,7 @@ import { ArrowRightLeft as SectionIcon } from "lucide-react";
 import Link from "next/link";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 import { TransferForm } from "@/features/inventory/transfer-form";
+import { WorkspaceTabs } from "@/components/workspace-tabs";
 
 export default async function TransfersPage() {
   const { client, organizationId } = await requireWorkspace("inventory.write");
@@ -16,6 +17,7 @@ export default async function TransfersPage() {
   return <main className="workspace workspace-panel">
     <Link className="eyebrow" href="/workspace">← WORKSPACE</Link>
     <header className="section-banner"><SectionIcon aria-hidden="true" className="section-symbol" /><div><h1>Stock transfers</h1><p className="muted">Move inventory between branches and keep a traceable movement record.</p></div></header>
+    <WorkspaceTabs label="Stock transfers" selected="/workspace/transfers" tabs={[["/workspace/transfers/orders", "Transfer orders"], ["/workspace/transfers", "Direct transfers"]]} />
     <div className="content-columns"><section className="setup-card"><h2>Transfer stock</h2>
       {branchList.length < 2 ? <p className="notice">Add at least two active branches to transfer stock.</p> : productList.length === 0 ? <p className="notice">Add an active product before transferring stock.</p> : <TransferForm branches={branchList} products={productList} />}
     </section><aside className="setup-card"><h2>How transfers work</h2><p>Stock is deducted from the source and added to the destination together. The system checks available source stock and records both movements.</p></aside></div>

@@ -4,6 +4,21 @@ import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 export type SettingsState = { error?: string; message?: string };
 
+export async function saveReceiptSettings(_state: SettingsState, form: FormData): Promise<SettingsState> {
+  const { client, organizationId } = await requireWorkspace("settings.write");
+  const fields = z.object({
+    logo_url: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(512)]),
+    receipt_header: z.string().trim().max(240), receipt_footer: z.string().trim().max(240),
+    ntn: z.string().trim().regex(/^[\d-]{0,24}$/), strn: z.string().trim().regex(/^[\d-]{0,24}$/),
+  }).safeParse(Object.fromEntries(form));
+  if (!fields.success) return { error: "Use an HTTPS logo URL and check the receipt and tax details." };
+  const { error } = await client.from("store_receipt_settings").upsert({ ...fields.data, logo_url: fields.data.logo_url || null, organization_id: organizationId });
+  if (error) return { error: "Unable to save receipt settings. Try again." };
+  revalidatePath("/workspace/settings");
+  revalidatePath("/workspace/sales/[id]", "page");
+  return { message: "Receipt settings saved." };
+}
+
 export async function createBranch(_state: SettingsState, form: FormData): Promise<SettingsState> {
   const { client, organizationId } = await requireWorkspace("settings.write");
   const parsed = z.string().trim().min(2).max(120).safeParse(form.get("name"));

@@ -56,7 +56,7 @@ export function WorkspaceNavigationPreloader() {
         ".app-content .header-actions a[href], .app-topbar .quick-sale[href]",
       ));
       actionLinks.current = [...new Set(links.map(link => link.getAttribute("href") ?? "")
-        .filter(href => href.startsWith("/workspace/") && !href.startsWith("//")))].slice(0, 3);
+        .filter(href => href.startsWith("/workspace/") && !href.includes("/export") && !href.startsWith("/workspace/reports")))].slice(0, 2);
       for (const href of [...recent.current, ...actionLinks.current]) warm(href);
     }, 500);
     return () => clearTimeout(timer);

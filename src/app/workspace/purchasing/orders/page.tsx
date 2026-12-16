@@ -6,6 +6,7 @@ import { requireWorkspace } from "@/lib/permissions/workspace";
 import { PAGE_SIZE, getPageWindow } from "@/lib/page-window";
 import { formatMoney } from "@/lib/money/calculate";
 import { PageHeader } from "@/components/ui/page";
+import { WorkspaceTabs } from "@/components/workspace-tabs";
 import { cancelOrder, decideOrder, receiveOrder, saveApprovalThreshold } from "@/features/purchasing/order-actions";
 
 type Item = { product_id: string; name: string; quantity: number; received_qty: number; unit_cost_minor: number | string };
@@ -34,6 +35,7 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
   return <main className="workspace workspace-panel">
     <Link className="eyebrow" href="/workspace/purchasing">← PURCHASING</Link>
     <PageHeader icon={Truck} title="Purchase orders" description="Approve larger orders, receive deliveries in parts, and keep a clear record of what arrived." />
+    <WorkspaceTabs label="Purchasing" selected="/workspace/purchasing/orders" tabs={[["/workspace/purchasing/orders", "Purchase orders"], ["/workspace/purchasing", "+ New PO"], ["/workspace/suppliers", "Suppliers"]]} />
     {f.error && <p role="alert" className="error">{f.error}</p>}{f.ok && <p role="status">{f.ok}</p>}
     {isOwner && <section className="setup-card"><h2>Approval rule</h2>
       <p className="muted">Orders at or above this total wait for the owner&apos;s approval before they can be received. Leave empty to turn approvals off.{approval_threshold_minor !== null && ` Currently ${money(approval_threshold_minor)}.`}</p>

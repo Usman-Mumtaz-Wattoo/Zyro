@@ -22,7 +22,8 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const f = singleValueParams(await searchParams);
   const branches = await accessibleBranches(client, organizationId);
   const branch = branches.some(b => b.id === f.branch) ? f.branch! : "";
-  const { from, to, invalidDate, invalidOrder } = parseSaleDateRange(f.from, f.to);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+  const { from, to, invalidDate, invalidOrder } = parseSaleDateRange(f.from || `${today.slice(0, 7)}-01`, f.to || today);
   const okRange = !invalidDate && !invalidOrder;
   const page = Math.max(1, Math.min(10000, Number.parseInt(f.page ?? "1", 10) || 1));
   const [summaryRes, listRes] = okRange ? await Promise.all([
@@ -33,7 +34,6 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const summary = summaryRes.data as Summary | null;
   const { items, hasNextPage } = getPageWindow((listRes.data ?? []) as Expense[]);
   const link = (n: number) => `?${new URLSearchParams({ page: String(n), branch, from: from ?? "", to: to ?? "" })}`;
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
   return <main className="workspace workspace-panel">
     <Link className="eyebrow" href="/workspace">← WORKSPACE</Link>
     <PageHeader icon={Wallet} title="Finance & expenses" description="Record business expenses and see them next to your sales for the period." />

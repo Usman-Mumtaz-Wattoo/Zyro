@@ -1,3 +1,4 @@
+import { CustomerTabs } from "@/features/customers/customer-tabs";
 import { singleValueParams } from "@/lib/query-params";
 import Link from "next/link";
 import { Gift } from "lucide-react";
@@ -27,9 +28,10 @@ export default async function LoyaltyPage({ searchParams }: { searchParams: Prom
   return <main className="workspace workspace-panel">
     <Link className="eyebrow" href="/workspace/customers">← CUSTOMERS</Link>
     <PageHeader icon={Gift} title="Customers & loyalty" description="Customer segments, spend history and loyalty points earned from completed sales." />
+    <CustomerTabs selected="/workspace/customers/loyalty" />
     {f.error && <p role="alert" className="error">{f.error}</p>}{f.ok && <p role="status">{f.ok}</p>}
     <section className="setup-card"><h2>Loyalty programme</h2>
-      <p className="muted">Customers earn points on completed sales that are linked to them, and lose points proportionally when a sale is refunded. Points are tracked and adjustable here; redeeming points as a discount at the till is not available yet.</p>
+      <p className="muted">Customers earn points on completed sales that are linked to them, and lose points proportionally when a sale is refunded. Customers can redeem points at checkout at PKR 1 per point.</p>
       {ws.can("settings.write") ? <form action={saveLoyaltySettings} className="search-bar">
         <label className="checkbox"><input type="checkbox" name="enabled" defaultChecked={loyalty?.enabled ?? false} /> Programme enabled</label>
         <label>Points per PKR 100 spent<input name="rate" type="number" min={0} max={1000} step={1} defaultValue={loyalty?.points_per_hundred_pkr ?? 1} /></label>

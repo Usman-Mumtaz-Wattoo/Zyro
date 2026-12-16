@@ -6,6 +6,7 @@ import { requireWorkspace } from "@/lib/permissions/workspace";
 import { accessibleBranches } from "@/lib/branch";
 import { PAGE_SIZE, getPageWindow } from "@/lib/page-window";
 import { PageHeader } from "@/components/ui/page";
+import { WorkspaceTabs } from "@/components/workspace-tabs";
 import { cancelTransfer, closeTransferShort, createTransferOrder, dispatchTransfer, receiveTransfer } from "@/features/transfers/order-actions";
 
 type Item = { product_id: string; name: string; sku: string; quantity: number; received_qty: number };
@@ -29,6 +30,7 @@ export default async function TransferOrdersPage({ searchParams }: { searchParam
   return <main className="workspace workspace-panel">
     <Link className="eyebrow" href="/workspace/transfers">← STOCK TRANSFERS</Link>
     <PageHeader icon={ArrowLeftRight} title="Transfer orders" description="Plan a transfer, dispatch it when goods leave, and receive it at the other branch, in full or in parts." />
+    <WorkspaceTabs label="Stock transfers" selected="/workspace/transfers/orders" tabs={[["/workspace/transfers/orders", "Transfer orders"], ["/workspace/transfers", "Direct transfers"]]} />
     {f.error && <p role="alert" className="error">{f.error}</p>}{f.ok && <p role="status">{f.ok}</p>}
     <section className="setup-card"><h2>New transfer</h2>
       <form action={createTransferOrder}><input type="hidden" name="requestKey" value={randomUUID()} />

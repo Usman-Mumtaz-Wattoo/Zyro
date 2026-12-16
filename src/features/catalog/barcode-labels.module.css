@@ -1,0 +1,7 @@
+.options { list-style: none; padding: 0; columns: 2; }
+.options li { break-inside: avoid; padding-block: 4px; }
+.sheet { display: flex; flex-wrap: wrap; gap: 3mm; margin-block: 4mm; }
+.sticker { width: 63mm; min-height: 25mm; padding: 2mm; break-inside: avoid; text-align: center; background: white; color: black; border: 1px solid #aaa; font: 11px Arial, sans-serif; overflow-wrap: anywhere; }
+.sticker svg { display: block; height: 12mm; width: 100%; margin: 1mm 0; fill: black; }
+@media screen and (max-width: 700px) { .options { columns: 1; } }
+@media print { .sheet { margin: 0; } }

@@ -185,15 +185,15 @@ const curve = pts.map(([x, y], i) => { if (!i) return `M${x.toFixed(1)},${y.toFi
 const peak = hourly.indexOf(Math.max(...hourly));
 const mix = [{ label: "Cash", s: 46 }, { label: "Card", s: 38 }, { label: "Wallet", s: 16 }];
 export function SceneAnalytics() {
-  const kpi = (a: number, b: number, to: number) => track([[a, 0], [b, to]]);
+  const kpi = (value: number) => track([[0, value]]);
   return <Scene id="reports" index="04" label="Analytics" title="The whole day, at a glance." copy="Review revenue, transaction counts and your busiest hours from the sales you have already recorded, branch by branch or all together." len={380}>
     <div className={styles.dash}>
       <div className={styles.deviceBar}><span className={styles.dots}><i /><i /><i /></span><b>Today · All branches</b><small>Sample data</small></div>
       <div className={styles.kpis}>
-        <div><small>Revenue</small><Num keys={kpi(0.08, 0.5, 482300)} prefix="Rs " /><em><TrendingUp size={13} /> vs yesterday</em></div>
-        <div><small>Transactions</small><Num keys={kpi(0.1, 0.5, 128)} /><em>sales completed</em></div>
-        <div><small>Average basket</small><Num keys={kpi(0.12, 0.5, 3768)} prefix="Rs " /><em>per transaction</em></div>
-        <div><small>Growth</small><Num keys={kpi(0.14, 0.5, 18.4)} prefix="+" suffix="%" dec={1} /><em>day on day</em></div>
+        <div><small>Revenue</small><Num keys={kpi(482300)} prefix="Rs " /><em><TrendingUp size={13} /> vs yesterday</em></div>
+        <div><small>Transactions</small><Num keys={kpi(128)} /><em>sales completed</em></div>
+        <div><small>Average basket</small><Num keys={kpi(3768)} prefix="Rs " /><em>per transaction</em></div>
+        <div><small>Growth</small><Num keys={kpi(18.4)} prefix="+" suffix="%" dec={1} /><em>day on day</em></div>
       </div>
       <div className={styles.charts}>
         <figure className={styles.lineChart}>

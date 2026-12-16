@@ -13,16 +13,11 @@ import {
   ArrowDownUp,
   Bell,
   Boxes,
-  ClipboardList,
-  Plug,
-  Upload,
-  Gift,
   Clock,
   Building2,
   CreditCard,
   Landmark,
   Wallet,
-  Store,
   ChevronDown,
   LayoutDashboard,
   LogOut,
@@ -37,7 +32,6 @@ import {
   ShieldCheck,
   ShoppingBag,
 
-  Tags,
   Ticket,
   Sun,
   Truck,
@@ -68,30 +62,22 @@ function getServerThemeSnapshot() {
 const navGroups: Array<{ label: string; items: NavItem[] }> = [
   { label: "Overview", items: [
     { label: "Dashboard", href: "/workspace", icon: LayoutDashboard },
+    { label: "Reports", href: "/workspace/reports", icon: BarChart3, permission: "reports.read" },
     { label: "Notifications", href: "/workspace/notifications", icon: Bell },
   ] },
   { label: "Sales & Customers", items: [
     { label: "POS Terminal", href: "/workspace/pos", icon: ShoppingBag, permission: "pos.sell" },
     { label: "Sales", href: "/workspace/sales", icon: Receipt, permission: "sales.read" },
     { label: "Customers", href: "/workspace/customers", icon: Users, permission: "sales.read" },
-    { label: "Loyalty & Segments", href: "/workspace/customers/loyalty", icon: Gift, permission: "sales.read" },
   ] },
   { label: "Inventory & Supply", items: [
     { label: "Product Catalog", href: "/workspace/catalog", icon: Package, permission: ["catalog.write", "pos.sell", "sales.read"] },
-    { label: "Categories", href: "/workspace/catalog/categories", icon: Tags, permission: "catalog.write" },
-    { label: "Import Products", href: "/workspace/catalog/import", icon: Upload, permission: "catalog.write" },
     { label: "Inventory Control", href: "/workspace/inventory", icon: Boxes, permission: ["inventory.write", "reports.read"] },
-    { label: "Stock Movements", href: "/workspace/inventory/movements", icon: ArrowDownUp, permission: ["inventory.write", "reports.read"] },
-    { label: "Reorder Suggestions", href: "/workspace/inventory/reorder", icon: PackageSearch, permission: ["inventory.write", "reports.read"] },
-    { label: "Suppliers", href: "/workspace/suppliers", icon: Store, permission: "inventory.write" },
-    { label: "Purchasing", href: "/workspace/purchasing", icon: Truck, permission: "inventory.write" },
-    { label: "Purchase Orders", href: "/workspace/purchasing/orders", icon: ClipboardList, permission: "inventory.write" },
-    { label: "Stock Transfers", href: "/workspace/transfers", icon: ArrowLeftRight, permission: "inventory.write" },
-    { label: "Transfer Orders", href: "/workspace/transfers/orders", icon: ListOrdered, permission: "inventory.write" },
+    { label: "Purchasing", href: "/workspace/purchasing/orders", icon: Truck, permission: "inventory.write" },
+    { label: "Stock Transfers", href: "/workspace/transfers/orders", icon: ArrowLeftRight, permission: "inventory.write" },
   ] },
   { label: "Business Management", items: [
     { label: "Attendance", href: "/workspace/attendance", icon: Clock },
-    { label: "Reports", href: "/workspace/reports", icon: BarChart3, permission: "reports.read" },
     { label: "Register Sessions", href: "/workspace/registers", icon: Landmark, permission: ["pos.sell", "reports.read"] },
     { label: "Finance & Expenses", href: "/workspace/finance", icon: Wallet, permission: ["finance.write", "reports.read"] },
   ] },
@@ -100,7 +86,6 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     { label: "Team Access", href: "/workspace/staff", icon: ShieldCheck, permission: "staff.invite" },
     { label: "Activity & Audit Logs", href: "/workspace/audit", icon: ScrollText, permission: "audit.read" },
     { label: "Coupons & Promotions", href: "/workspace/marketing", icon: Ticket, permission: "settings.write" },
-    { label: "Integrations", href: "/workspace/integrations", icon: Plug, permission: "tax.write" },
     { label: "Tax Configuration", href: "/workspace/settings/tax-configuration", icon: Percent, permission: "tax.write" },
     { label: "Billing", href: "/workspace/billing", icon: CreditCard, ownerOnly: true },
     { label: "Business Settings", href: "/workspace/settings", icon: Settings, permission: "settings.write" },
@@ -111,6 +96,8 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/catalog/new", "Add product"],
   ["/workspace/catalog/categories", "Categories"],
   ["/workspace/catalog/categories/", "Rename category"],
+  ["/workspace/catalog/labels", "Print barcode stickers"],
+  ["/workspace/catalog/import", "Import Products"],
   ["/workspace/catalog/", "Product details"],
   ["/workspace/catalog", "Product Catalog"],
   ["/workspace/pos", "POS Terminal"],
@@ -118,6 +105,7 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/sales/", "Invoice details"],
   ["/workspace/sales", "Sales"],
   ["/workspace/customers", "Customers"],
+  ["/workspace/customers/khata", "Khata"],
   ["/workspace/purchasing", "Purchasing"],
   ["/workspace/transfers", "Stock Transfers"],
   ["/workspace/billing", "Billing"],
@@ -135,7 +123,6 @@ const pageTitles: Array<[string, string]> = [
   ["/workspace/attendance", "Attendance"],
   ["/workspace/integrations", "Integrations"],
   ["/workspace/marketing", "Coupons & Promotions"],
-  ["/workspace/catalog/import", "Import Products"],
   ["/workspace/purchasing/orders", "Purchase Orders"],
   ["/workspace/transfers/orders", "Transfer Orders"],
   ["/workspace/customers/loyalty", "Loyalty & Segments"],
@@ -151,6 +138,8 @@ function canSee(permissions: readonly string[], permission?: Permission | Permis
 }
 
 function isActive(pathname: string, href: string) {
+  if (href === "/workspace/purchasing/orders" && ["/workspace/purchasing", "/workspace/suppliers"].includes(pathname)) return true;
+  if (href === "/workspace/transfers/orders" && pathname === "/workspace/transfers") return true;
   return href === "/workspace" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -200,9 +189,11 @@ export function WorkspaceShell({
   }, [pathname, search, refreshId, freshPages, router]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useSidebarPreference("zyro_workspace_collapsed");
-  const compactSidebar = role === "OWNER" && sidebarCollapsed;
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [prefetchHref, setPrefetchHref] = useState<string | null>(null);
+  const onPos = pathname === "/workspace/pos";
+  const [posNavigationOpen, setPosNavigationOpen] = useState(false);
+  const posFocus = onPos && !posNavigationOpen;
+  const compactSidebar = !onPos && role === "OWNER" && sidebarCollapsed;
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ "Business Management": true, Administration: true });
   const dark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
   const title = pageTitles.find(([path]) => path.endsWith("/") ? pathname.startsWith(path) : path === pathname)?.[1] ?? "Workspace";
   const activeHref = navGroups.flatMap(group => group.items)
@@ -219,15 +210,15 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className="app-shell" data-sidebar-collapsed={compactSidebar || undefined}>
+    <div className="app-shell" data-sidebar-collapsed={compactSidebar || undefined} data-pos-focus={posFocus || undefined}>
       {gate === "open" && <WorkspaceNavigationPreloader />}
       <aside id="workspace-sidebar" className={`app-sidebar${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
         <div className="sidebar-brand">
           <BrandLogo compact />
           <span className="brand-copy"><strong>{organizationName}</strong><small>ZYRO workspace</small></span>
-          {role === "OWNER" && <SidebarToggle className="workspace-sidebar-toggle"
+          {(role === "OWNER" || onPos) && <SidebarToggle className="workspace-sidebar-toggle"
             expanded={!compactSidebar} controls="workspace-sidebar"
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)} />}
+            onClick={() => onPos ? setPosNavigationOpen(false) : setSidebarCollapsed(!sidebarCollapsed)} />}
           <button className="mobile-close" type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)}><X size={18} /></button>
         </div>
         <nav className="sidebar-nav">
@@ -248,8 +239,7 @@ export function WorkspaceShell({
                 const active = item.href === activeHref;
                 return <Link className={`nav-item${active ? " active" : ""}`} href={freshPages[item.href] ?? item.href} key={item.href} aria-current={active ? "page" : undefined}
                   aria-label={item.label} title={compactSidebar ? item.label : undefined}
-                  prefetch={prefetchHref === item.href ? true : undefined}
-                  onMouseEnter={() => setPrefetchHref(item.href)} onFocus={() => setPrefetchHref(item.href)}
+                  prefetch={false}
                   onClick={() => setMenuOpen(false)}>
                   <IconComponent size={17} strokeWidth={1.9} aria-hidden="true" /><span>{item.label}</span>
                   {item.href === "/workspace/pos" && <span className="nav-badge">Cashier</span>}
@@ -274,6 +264,7 @@ export function WorkspaceShell({
         <header className="app-topbar">
           <div className="topbar-leading">
             <button className="mobile-menu" type="button" aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="workspace-sidebar" onClick={() => setMenuOpen(true)}><Menu size={19} /></button>
+            {posFocus && <SidebarToggle className="workspace-sidebar-toggle" expanded={false} controls="workspace-sidebar" onClick={() => setPosNavigationOpen(true)} />}
             <div className="topbar-title"><span>WORKSPACE</span><strong>{title}</strong></div>
           </div>
           <div className="topbar-actions">

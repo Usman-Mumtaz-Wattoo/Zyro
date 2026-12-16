@@ -3,7 +3,12 @@ export type PlanFeature = { feature: string; enabled: boolean; limit_value: numb
 export type BillingPlan = { id: string; code: string | null; name: string; description: string; active: boolean; visibility: "PUBLIC" | "HIDDEN"; archived_at: string | null; plan_type: "FREE" | "PAID"; currency: string; monthly_price_minor: number | string | null; yearly_price_minor: number | string | null; plan_features: PlanFeature[] };
 export type BillingSubscription = { organization_id: string; status: Status; billing_interval: "FREE" | "MONTHLY" | "YEARLY"; trial_start: string | null; trial_end: string | null; period_start: string | null; period_end: string | null; renewal_at: string | null; cancelled_at: string | null; price_minor?: number | string | null; pending_plan_id?: string | null; pending_interval?: string | null; subscription_plans: BillingPlan | null };
 export type BillingEvent = { id: number | string; organization_id: string; event: string; previous_status: string | null; status: string; created_at: string };
-export type BillingPayment = { id: string; date: string; reference: string | null; invoice_number: string | null; plan: string | null; billing_interval: string | null; amount_minor: number | string; currency: string; status: string; provider: string; failure_reason: string | null };
+export type BillingPayment = { id: string; date: string; reference: string | null; invoice_number: string | null; invoice_status?: string; plan: string | null; billing_interval: string | null; amount_minor: number | string; currency: string; status: string; provider: string; failure_reason: string | null };
+
+export function paymentNeedsConfirmation(payment: Pick<BillingPayment, "status" | "date" | "invoice_status">, now = Date.now()) {
+  const age = now - Date.parse(payment.date);
+  return ["PENDING", "PROCESSING"].includes(payment.status) && payment.invoice_status !== "VOID" && age < 86400000;
+}
 export const statusGuidance: Record<Status, string> = {
   TRIALING: "Your business is using its trial with the features included in your assigned plan.",
   ACTIVE: "Your subscription is active with the features included in your assigned plan.",

@@ -8,7 +8,7 @@ import { company } from "@/features/site/company";
 import styles from "./billing-ui.module.css";
 
 const unlimited = ["branches", "staff", "products"];
-const featureText = (f: BillingPlan["plan_features"][number]) => `${displayLabel(f.feature)}${f.limit_value !== null ? ` — up to ${f.limit_value}` : unlimited.includes(f.feature) ? " — unlimited" : ""}`;
+const featureText = (f: BillingPlan["plan_features"][number]) => f.feature === "branches" && f.limit_value === 1 ? "1 Branch" : `${f.feature === "pos" ? "POS Terminal" : displayLabel(f.feature)}${f.limit_value !== null ? ` - up to ${f.limit_value}` : unlimited.includes(f.feature) ? " - unlimited" : ""}`;
 
 function SubscribeForm({ planId, interval, label, change }: { planId: string; interval: "MONTHLY" | "YEARLY"; label: string; change: boolean }) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(change ? changePlan : startCheckout, {});
@@ -35,7 +35,7 @@ export function PlanGrid({ plans, subscription, trialEligible, trialDays, intent
       const saved = yearlySavings(plan.monthly_price_minor, plan.yearly_price_minor);
       const action = planAction(subscription, plan, interval);
       const trialing = subscription?.status === "TRIALING" && plan.id === current;
-      const highlighted = intent?.plan === plan.code;
+      const highlighted = !current && intent?.plan === plan.code;
       return <article key={plan.id} className={`${styles.planCard} ${plan.id === current ? styles.isCurrent : ""} ${highlighted ? styles.isIntent : ""}`}>
         <header><h3>{plan.name}</h3>{plan.id === current ? <span className={styles.pill}>{trialing ? "Your trial plan" : "Current plan"}</span> : highlighted ? <span className={styles.pill}>Selected</span> : null}</header>
         {plan.description && <p className={styles.planDesc}>{plan.description}</p>}

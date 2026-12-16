@@ -1,7 +1,8 @@
 import { singleValueParams } from "@/lib/query-params";
 import { cookies } from "next/headers";
 import { readBilling } from "@/features/subscriptions/billing-read";
-import { billingPrice, capacity, deadlinePassed, displayLabel, subscriptionGuidance, type BillingSubscription } from "@/features/subscriptions/billing-model";
+import { billingPrice, capacity, deadlinePassed, displayLabel, paymentNeedsConfirmation, subscriptionGuidance, type BillingSubscription } from "@/features/subscriptions/billing-model";
+import { safepayStatus } from "@/features/console/safepay";
 import { remainingTrialDays } from "@/features/subscriptions/model";
 import { cancelScheduledChange, cancelSubscription, refreshPayments } from "@/features/subscriptions/checkout-actions";
 import { pricingIntent } from "@/features/subscriptions/pricing-intent";
@@ -35,7 +36,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     {notice === "nothing-to-refresh" && <p role="status" className={styles.callout}>There are no pending payments with a Safepay reference to check.</p>}
     {notice === "cancel-change-failed" && <p role="alert" className={styles.callout}>The scheduled plan change could not be cancelled. Review your plan and try again.</p>}
     {notice === "change-cancelled" && <p role="status" className={styles.callout}>Your scheduled plan change was cancelled.</p>}
-    {billing.payments.some(p => ["PENDING", "PROCESSING"].includes(p.status)) && <form action={refreshPayments} className={styles.callout}><p>A payment is waiting for confirmation from Safepay. If you already paid, check it now.</p><button className="button secondary" type="submit">Check payment status</button></form>}
+    {billing.payments.some(p => paymentNeedsConfirmation({ ...p, invoice_status: p.invoice_status ?? billing.invoices.find(i => i.number === p.invoice_number)?.status })) && <form action={refreshPayments} className={styles.callout}><p>A payment is waiting for confirmation from Safepay. If you already paid, check it now.</p><button className="button secondary" type="submit">Check payment status</button></form>}
     {notice === "scheduled" && <p role="status" className={styles.callout}>Your plan change is scheduled for your next renewal. Nothing is charged today.</p>}
     {notice === "trial-unavailable" && <p role="status" className={styles.callout}>A free trial is not available for this business. Choose a plan below to subscribe.</p>}
 
@@ -60,7 +61,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     <section aria-labelledby="plans"><div className={styles.cardHead}><h2 id="plans">Plans</h2></div>
       {billing.plansError ? <p role="status">{billing.plansFailure}</p> : !billing.plans.length ? <p className={styles.muted}>No plans are published yet.</p> :
         <PlanGrid plans={billing.plans} subscription={current} trialEligible={billing.trial.eligible} trialDays={billing.trial.days} intent={intent} />}
-      <p className={styles.muted} style={{ marginTop: 12, fontSize: 13 }}>Payments run through the Safepay sandbox for now: use Safepay test cards, no real money moves. A plan starts only after Safepay confirms your payment; returning from checkout alone changes nothing.</p>
+      {!safepayStatus().liveRequested && <p className={styles.callout}><strong>Demo / Test Mode</strong> · Use a Safepay test card. No money is charged.</p>}
     </section>
 
     <section className={styles.card} aria-labelledby="payments"><div className={styles.cardHead}><h2 id="payments">Payment history</h2></div>

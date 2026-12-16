@@ -17,17 +17,16 @@ export const products = [
 
 /** Checkout scene: 2 x beans, 1 x tee, 3 x tea = Rs 6,300 + 10% tax = Rs 6,930. */
 export const pos = {
-  add: { beans: 0.08, tee: 0.18, tea: 0.28 },
-  subtotal: [[0, 0], [0.08, 0], [0.13, 1800], [0.18, 1800], [0.23, 3300], [0.28, 3300], [0.32, 3700], [0.36, 3700], [0.42, 5500], [0.44, 5500], [0.5, 6300]] as Key[],
+  subtotal: [[0, 3700], [0.41, 3700], [0.42, 5500], [0.49, 5500], [0.5, 6300]] as Key[],
 };
 export const posTracks = {
   subtotal: track(pos.subtotal),
   tax: track(times(pos.subtotal, 0.1)),
   total: track(times(pos.subtotal, 1.1)),
-  qtyBeans: track([[0, 1], [0.36, 1], [0.42, 2]]),
-  lineBeans: track([[0, 1800], [0.36, 1800], [0.42, 3600]]),
-  qtyTea: track([[0, 1], [0.44, 1], [0.5, 3]]),
-  lineTea: track([[0, 400], [0.44, 400], [0.5, 1200]]),
+  qtyBeans: track([[0, 1], [0.41, 1], [0.42, 2]]),
+  lineBeans: track([[0, 1800], [0.41, 1800], [0.42, 3600]]),
+  qtyTea: track([[0, 1], [0.49, 1], [0.5, 3]]),
+  lineTea: track([[0, 400], [0.49, 400], [0.5, 1200]]),
 };
 
 /** Inventory scene rows: stock reacts to the sale from the checkout scene, then a delivery arrives. */

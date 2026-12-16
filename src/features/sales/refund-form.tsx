@@ -23,6 +23,5 @@ export function RefundForm({ saleId, branchId, lines }: { saleId: string; branch
     <label>Returned goods<select name="restock"><option value="true">Restock returned items</option><option value="false">Do not restock</option></select></label>
     {state.error && <p role="alert" className="error">{state.error}</p>}
     <button className="button" disabled={pending || !Object.values(qty).some(value => value > 0)}>{pending ? "Recording return..." : "Record return and refund"}</button>
-    <p className="small-note">The database checks remaining quantities again when you submit. This action cannot exceed the original sale total.</p>
   </form>;
 }
