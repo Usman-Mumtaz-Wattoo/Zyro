@@ -32,7 +32,7 @@ export function WorkspaceGallery({ slides }: { slides: WorkspaceScreenshot[] }) 
     element.scrollTo({ left });
   }
 
-  return <section className={styles.section} aria-labelledby="workspace-gallery-title" aria-roledescription="carousel">
+  return <section id="workspace-gallery" className={styles.section} aria-labelledby="workspace-gallery-title" aria-roledescription="carousel">
     <header className={styles.heading}>
       <div>
         <span className={styles.kicker}>Inside ZYRO</span>

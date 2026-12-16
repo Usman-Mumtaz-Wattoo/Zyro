@@ -14,11 +14,6 @@ import styles from "./_landing/journey.module.css";
 
 export const dynamic = "force-dynamic";
 
-async function GallerySection() {
-  const screenshots = await workspaceScreenshots();
-  return screenshots.length >= 5 ? <WorkspaceGallery slides={screenshots} /> : null;
-}
-
 async function PricingSection({ configured }: { configured: boolean }) {
   const pricing = await publishedPricing();
   return pricing.plans.length ? <PricingCards plans={pricing.plans} configured={configured} />
@@ -35,11 +30,13 @@ export default async function Home({ searchParams }: {
     redirect(`/auth/callback?${new URLSearchParams({ code })}`);
   }
   const configured = Boolean(getSupabaseConfig());
+  const screenshots = await workspaceScreenshots();
+  const showGallery = screenshots.length >= 5;
   return <div className={styles.page} id="top">
     <InvitationBridge fromHome />
     <a className={styles.skip} href="#tour">Skip to the feature tour</a>
     <LandingNav configured={configured} />
-    <Rail />
+    <Rail showGallery={showGallery} />
     <main className={styles.journey} data-journey>
       <Hero configured={configured} />
       <SceneMotion />
@@ -48,7 +45,7 @@ export default async function Home({ searchParams }: {
       <SceneAnalytics />
       <SceneBranches />
       <SceneTeam />
-      <Suspense fallback={null}><GallerySection /></Suspense>
+      {showGallery && <WorkspaceGallery slides={screenshots} />}
       <Suspense fallback={<section id="pricing" className={styles.pricingFallback} aria-busy="true"><h2>Plans &amp; pricing</h2></section>}>
         <PricingSection configured={configured} />
       </Suspense>

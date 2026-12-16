@@ -27,12 +27,13 @@ export function Actions({ configured, primary, secondary, showStatus = false }: 
 
 export const railItems = [
   { id: "top", label: "Welcome" }, { id: "tour", label: "Motion" }, { id: "checkout", label: "Checkout" }, { id: "inventory", label: "Inventory" },
-  { id: "reports", label: "Analytics" }, { id: "branches", label: "Branches" }, { id: "team", label: "Team" }, { id: "pricing", label: "Plans" }, { id: "start", label: "Start" },
+  { id: "reports", label: "Analytics" }, { id: "branches", label: "Branches" }, { id: "team", label: "Team" },
+  { id: "workspace-gallery", label: "POS screenshots" }, { id: "pricing", label: "Plans" }, { id: "start", label: "Start" },
 ];
 
-export function Rail() {
+export function Rail({ showGallery }: { showGallery: boolean }) {
   return <nav className={styles.rail} data-rail aria-label="Page sections">
-    {railItems.map(item => <a key={item.id} href={"#" + item.id} {...(item.id === "top" ? { "data-for": "top-scene" } : {})} data-jump><span>{item.label}</span><i /></a>)}
+    {railItems.filter(item => showGallery || item.id !== "workspace-gallery").map(item => <a key={item.id} href={"#" + item.id} {...(item.id === "top" ? { "data-for": "top-scene" } : {})} data-jump><span>{item.label}</span><i /></a>)}
   </nav>;
 }
 
