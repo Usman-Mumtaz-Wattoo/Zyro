@@ -59,10 +59,10 @@ export class SafepayError extends Error { constructor(message: string, readonly 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? v as Record<string, unknown> : {});
 
 /** Creates a payment tracker (payment session) for an amount in minor units. */
-export async function createTracker(config: SafepayConfig, amountMinor: bigint, currency: string, orderId: string, source = "zyro-control-center") {
+export async function createTracker(config: SafepayConfig, amountMinor: bigint, currency: string, orderId: string, source = "zyro-control-center", customer?: string) {
   const json = await call("/order/payments/v3/", { method: "POST", body: {
     merchant_api_key: config.apiKey, intent: "CYBERSOURCE", mode: "payment", currency,
-    amount: Number(amountMinor), metadata: { order_id: orderId, source },
+    amount: Number(amountMinor), metadata: { order_id: orderId, source }, ...(customer ? { user: customer } : {}),
   } }, config);
   const tracker = obj(obj(obj(json).data).tracker);
   const token = typeof tracker.token === "string" ? tracker.token : null;
@@ -79,10 +79,53 @@ export async function createPassport(config: SafepayConfig) {
   return token;
 }
 
-export function checkoutUrl(params: { tracker: string; tbt: string; redirectUrl: string; cancelUrl: string }) {
+export function checkoutUrl(params: { tracker: string; tbt: string; redirectUrl: string; cancelUrl: string; customer?: string }) {
   const q = new URLSearchParams({ environment: "sandbox", tracker: params.tracker, tbt: params.tbt, source: "hosted",
     redirect_url: params.redirectUrl, cancel_url: params.cancelUrl });
+  if (params.customer) q.set("user_id", params.customer);
   return `${SANDBOX_CHECKOUT}?${q.toString()}`;
+}
+
+export async function createTrialCustomer(config: SafepayConfig, contact: { first_name: string; last_name: string; email: string; phone_number: string; country: string }) {
+  const result = await call("/user/customers/v1/", { method: "POST", body: { ...contact, is_guest: false } }, config);
+  const token = obj(result.data).token;
+  if (typeof token !== "string" || !/^cus_[A-Za-z0-9-]{8,100}$/.test(token)) throw new SafepayError("Safepay did not return a customer reference");
+  return token;
+}
+
+/** Instrument mode performs account verification, not a purchase or capture. */
+export async function createTrialInstrument(config: SafepayConfig, customer: string, organization: string) {
+  const result = await call("/order/payments/v3/", { method: "POST", body: {
+    merchant_api_key: config.apiKey, user: customer, intent: "CYBERSOURCE", mode: "instrument",
+    currency: "PKR", is_account_verification: true, include_fees: false,
+    metadata: { source: "zyro-trial-card", order_id: organization },
+  } }, config);
+  const tracker = obj(obj(result.data).tracker);
+  if (typeof tracker.token !== "string" || !/^track_[A-Za-z0-9-]{8,100}$/.test(tracker.token)
+    || tracker.environment !== "sandbox" || tracker.mode !== "instrument") throw new SafepayError("Safepay did not return a sandbox instrument session");
+  return tracker.token;
+}
+
+/** Verify the stored instrument directly with Safepay, including the shopper and zero authorization. */
+export async function verifyTrialInstrument(config: SafepayConfig, tracker: string, customer: string): Promise<{ status: "verified"; method: string } | { status: "pending" | "failed" }> {
+  const result = await call(`/reporter/api/v1/payments/${encodeURIComponent(tracker)}`, { method: "GET" }, config);
+  const data = obj(result.data), t = obj(data.tracker ?? data);
+  const shopper = typeof t.customer === "string" ? t.customer : obj(t.customer).token;
+  if (t.token !== tracker || t.environment !== "sandbox" || t.mode !== "instrument" || shopper !== customer) return { status: "failed" };
+  if (["TRACKER_FAILED", "TRACKER_CANCELLED", "TRACKER_EXPIRED"].includes(String(t.state))) return { status: "failed" };
+  if (!["TRACKER_ENDED", "TRACKER_AUTHORIZED"].includes(String(t.state))) return { status: "pending" };
+  const attempts = Array.isArray(t.attempts) ? t.attempts.map(obj).filter(a => a.is_success === true) : [];
+  const isZero = (a: Record<string, unknown>) => a.currency === "PKR" && (a.amount === 0 || a.amount === "0");
+  const authTotals = [obj(obj(t.authorization).totals), ...attempts.map(a => obj(obj(a.authorization).totals))].filter(a => a.amount !== undefined);
+  const quote = obj(obj(t.purchase_totals).quote_amount);
+  const captures = [obj(obj(t.charge).amount), obj(obj(t.capture).totals), ...attempts.map(a => obj(obj(a.capture).totals))].filter(a => a.amount !== undefined);
+  if (captures.some(a => !isZero(a)) || (authTotals.length ? authTotals.some(a => !isZero(a)) : !isZero(quote))) return { status: "failed" };
+  // Confirm a reusable card exists in this shopper's wallet. Never store raw card details.
+  const wallet = await call(`/user/customers/v1/${encodeURIComponent(customer)}/wallet/?limit=20&page=1`, { method: "GET" }, config);
+  const methods = obj(wallet.data).wallet;
+  const saved = (Array.isArray(methods) ? methods : []).map(obj).find(m => typeof m.token === "string" && /^pm_[A-Za-z0-9-]{8,100}$/.test(m.token) && m.is_deleted === false && m.customer === customer && (m.kind === 1 || m.kind === 2));
+  if (!saved) return { status: "pending" };
+  return { status: "verified", method: String(saved.token) };
 }
 
 export type TrackerState = { state: string | null; amountMinor: bigint | null; currency: string | null; environment: string | null };

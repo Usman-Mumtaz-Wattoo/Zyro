@@ -27,7 +27,7 @@
 @media(prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }
 
 /* Only the homepage light variant; the existing dark pricing cards stay untouched. */
-:global(html.light) .section { background:#f5f9ff; color:#142b4c; }
+:global(html.light) .section { background:var(--landing-page-bg, #f5f9ff); color:#142b4c; }
 :global(html.light) .kicker, :global(html.light) .badge, :global(html.light) .trial { color:#285f9f; }
 :global(html.light) :is(.heading p,.description,.annual,.note,.price span) { color:#506783; }
 :global(html.light) .toggle { border-color:#abc9ed; background:#e9f3ff; }

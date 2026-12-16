@@ -1,5 +1,7 @@
 "use client";
 import { BrandLogo } from "@/components/brand-logo";
+import { SidebarToggle } from "@/components/sidebar-toggle";
+import { useSidebarPreference } from "@/components/use-sidebar-preference";
 
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -8,8 +10,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeftRight,
   BarChart3,
+  ArrowDownUp,
   Bell,
   Boxes,
+  ClipboardList,
   Plug,
   Upload,
   Gift,
@@ -25,6 +29,7 @@ import {
   Menu,
   Moon,
   Package,
+  PackageSearch,
   Percent,
   Receipt,
   ScrollText,
@@ -36,6 +41,7 @@ import {
   Ticket,
   Sun,
   Truck,
+  ListOrdered,
   Users,
   X,
 } from "lucide-react";
@@ -75,13 +81,13 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     { label: "Categories", href: "/workspace/catalog/categories", icon: Tags, permission: "catalog.write" },
     { label: "Import Products", href: "/workspace/catalog/import", icon: Upload, permission: "catalog.write" },
     { label: "Inventory Control", href: "/workspace/inventory", icon: Boxes, permission: ["inventory.write", "reports.read"] },
-    { label: "Stock Movements", href: "/workspace/inventory/movements", icon: Boxes, permission: ["inventory.write", "reports.read"] },
-    { label: "Reorder Suggestions", href: "/workspace/inventory/reorder", icon: Boxes, permission: ["inventory.write", "reports.read"] },
+    { label: "Stock Movements", href: "/workspace/inventory/movements", icon: ArrowDownUp, permission: ["inventory.write", "reports.read"] },
+    { label: "Reorder Suggestions", href: "/workspace/inventory/reorder", icon: PackageSearch, permission: ["inventory.write", "reports.read"] },
     { label: "Suppliers", href: "/workspace/suppliers", icon: Store, permission: "inventory.write" },
     { label: "Purchasing", href: "/workspace/purchasing", icon: Truck, permission: "inventory.write" },
-    { label: "Purchase Orders", href: "/workspace/purchasing/orders", icon: Truck, permission: "inventory.write" },
+    { label: "Purchase Orders", href: "/workspace/purchasing/orders", icon: ClipboardList, permission: "inventory.write" },
     { label: "Stock Transfers", href: "/workspace/transfers", icon: ArrowLeftRight, permission: "inventory.write" },
-    { label: "Transfer Orders", href: "/workspace/transfers/orders", icon: ArrowLeftRight, permission: "inventory.write" },
+    { label: "Transfer Orders", href: "/workspace/transfers/orders", icon: ListOrdered, permission: "inventory.write" },
   ] },
   { label: "Business Management", items: [
     { label: "Attendance", href: "/workspace/attendance", icon: Clock },
@@ -193,6 +199,8 @@ export function WorkspaceShell({
     router.replace(`${pathname}?${params}`, { scroll: false });
   }, [pathname, search, refreshId, freshPages, router]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useSidebarPreference("zyro_workspace_collapsed");
+  const compactSidebar = role === "OWNER" && sidebarCollapsed;
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [prefetchHref, setPrefetchHref] = useState<string | null>(null);
   const dark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
@@ -211,12 +219,15 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-sidebar-collapsed={compactSidebar || undefined}>
       {gate === "open" && <WorkspaceNavigationPreloader />}
-      <aside className={`app-sidebar${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
+      <aside id="workspace-sidebar" className={`app-sidebar${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
         <div className="sidebar-brand">
           <BrandLogo compact />
           <span className="brand-copy"><strong>{organizationName}</strong><small>ZYRO workspace</small></span>
+          {role === "OWNER" && <SidebarToggle className="workspace-sidebar-toggle"
+            expanded={!compactSidebar} controls="workspace-sidebar"
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)} />}
           <button className="mobile-close" type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)}><X size={18} /></button>
         </div>
         <nav className="sidebar-nav">
@@ -231,15 +242,16 @@ export function WorkspaceShell({
                 onClick={() => setCollapsed((current) => ({ ...current, [group.label]: open }))}>
                 {group.label}<ChevronDown size={13} aria-hidden="true" />
               </button></h2>
-              <div id={listId} hidden={!open}>
+              <div id={listId} className="nav-group-items" data-closed={!open || undefined}>
               {items.map((item) => {
                 const IconComponent = item.icon;
                 const active = item.href === activeHref;
                 return <Link className={`nav-item${active ? " active" : ""}`} href={freshPages[item.href] ?? item.href} key={item.href} aria-current={active ? "page" : undefined}
+                  aria-label={item.label} title={compactSidebar ? item.label : undefined}
                   prefetch={prefetchHref === item.href ? true : undefined}
                   onMouseEnter={() => setPrefetchHref(item.href)} onFocus={() => setPrefetchHref(item.href)}
                   onClick={() => setMenuOpen(false)}>
-                  <IconComponent size={17} strokeWidth={1.9} /><span>{item.label}</span>
+                  <IconComponent size={17} strokeWidth={1.9} aria-hidden="true" /><span>{item.label}</span>
                   {item.href === "/workspace/pos" && <span className="nav-badge">Cashier</span>}
                 </Link>;
               })}
@@ -261,7 +273,7 @@ export function WorkspaceShell({
       <div className="app-main">
         <header className="app-topbar">
           <div className="topbar-leading">
-            <button className="mobile-menu" type="button" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu size={19} /></button>
+            <button className="mobile-menu" type="button" aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="workspace-sidebar" onClick={() => setMenuOpen(true)}><Menu size={19} /></button>
             <div className="topbar-title"><span>WORKSPACE</span><strong>{title}</strong></div>
           </div>
           <div className="topbar-actions">

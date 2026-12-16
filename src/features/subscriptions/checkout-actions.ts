@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireWorkspace } from "@/lib/permissions/workspace";
 import { cookies } from "next/headers";
 import { checkoutUrl, createPassport, createTracker, reconcile, safepayConfig, safepayStatus } from "@/features/console/safepay";
+import { trialSession } from "./trial-card";
 
 export type CheckoutState = { error?: string };
 const input = z.object({ plan: z.uuid(), interval: z.enum(["MONTHLY", "YEARLY"]) });
@@ -41,12 +42,15 @@ async function openSafepay(client: Client, organizationId: string, invoiceId: st
   if (open.error || !invoice?.number || !invoice.currency || !invoice.outstanding_minor) return { error: "This invoice is not open for payment." };
   let target: string;
   try {
-    const tracker = await createTracker(config, BigInt(invoice.outstanding_minor), invoice.currency, invoice.number, "zyro-subscription");
+    // Use the previously verified shopper for a user-initiated subscription payment.
+    let customer: string | undefined;
+    try { const saved = await trialSession(await requireWorkspace()); if (saved?.verified_at) customer = saved.customer_token; } catch { /* Existing paid checkout works without a saved card. */ }
+    const tracker = await createTracker(config, BigInt(invoice.outstanding_minor), invoice.currency, invoice.number, "zyro-subscription", customer);
     const started = await client.rpc("tenant_start_gateway_payment", { p_org: organizationId, p_invoice: invoiceId, p_tracker: tracker });
     if (started.error) { console.error(`Gateway payment record failed: code=${started.error.code ?? "unknown"}`); return { error: "We couldn't record your payment session. Please try again." }; }
     const tbt = await createPassport(config);
     const back = `${siteUrl}/api/billing/safepay/return?invoice=${invoiceId}&ctx=tenant`;
-    target = checkoutUrl({ tracker, tbt, redirectUrl: back, cancelUrl: `${back}&cancelled=1` });
+    target = checkoutUrl({ tracker, tbt, customer, redirectUrl: back, cancelUrl: `${back}&cancelled=1` });
   } catch (error) {
     console.error(`Safepay session failed: ${(error as Error).message}`);
     return { error: "Safepay could not be reached. Nothing was charged. Please try again in a moment." };
@@ -93,10 +97,9 @@ export async function cancelScheduledChange() {
 export async function startTrial() {
   const { client, organizationId, role } = await requireWorkspace();
   if (role !== "OWNER") redirect("/workspace");
-  const { error } = await client.rpc("tenant_start_trial", { p_org: organizationId });
-  if (error) { console.error(`Trial start failed: code=${error.code ?? "unknown"}`); redirect("/workspace/billing?notice=trial-unavailable"); }
-  revalidatePath("/workspace", "layout");
-  redirect("/workspace/welcome");
+  const { data, error } = await client.rpc("tenant_trial_eligibility", { p_org: organizationId });
+  if (error || !data?.eligible) redirect("/workspace/billing?notice=trial-unavailable");
+  redirect("/trial-card");
 }
 
 export async function cancelSubscription(form: FormData) {

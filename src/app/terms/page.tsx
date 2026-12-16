@@ -27,7 +27,7 @@ const sections: LegalSection[] = [
   </> },
   { id: "trial-billing", title: "Trials, plans and payment", body: <>
     <ul>
-      <li><b>Free trial:</b> the Starter plan includes a free trial for the period shown at sign-up (currently 14 days). Trials are limited to one per business. There is no permanent free plan.</li>
+      <li><b>Free trial:</b> the Starter plan includes a free trial for the period shown at sign-up (currently 14 days), starting when Safepay confirms a Rs. 0 card verification. Trials are limited to one per business. There is no permanent free plan.</li>
       <li><b>Fees:</b> plans are priced in Pakistani rupees (PKR) for a monthly or yearly period, as shown when you subscribe. Prices include or exclude taxes as stated on the invoice.</li>
       <li><b>No automatic charges:</b> we do not charge you automatically. A subscription period begins once your payment is confirmed. If a renewal is not paid by the end of the period, paid features are paused until payment is confirmed.</li>
       <li><b>Payment methods:</b> we currently accept bank transfer and other methods confirmed by our team. Online card payments will be offered through our payment provider when available.</li>

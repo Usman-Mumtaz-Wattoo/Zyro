@@ -48,7 +48,7 @@ export function PlanGrid({ plans, subscription, trialEligible, trialDays, intent
           {action.kind === "contact" && <a className="button secondary" href={`mailto:${company.email}?subject=${encodeURIComponent("Change my ZYRO plan")}`}>{action.label}</a>}
           {plan.code === "starter" && trialEligible && trialDays && <form action={startTrial}><button className="button secondary" type="submit">Start {trialDays}-day free trial</button></form>}
         </div>
-        <small>{plan.code === "starter" && trialEligible && trialDays ? `The free trial charges nothing. ` : ""}{action.note}</small>
+        <small>{plan.code === "starter" && trialEligible && trialDays ? `Verify a card for Rs. 0 via Safepay to start your free trial. ` : ""}{action.note}</small>
       </article>;
     })}</div>
   </div>;

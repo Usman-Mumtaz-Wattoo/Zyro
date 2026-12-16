@@ -20,7 +20,7 @@ function Num({ keys, prefix = "", suffix = "", dec = 0, className }: { keys: str
 
 export function Actions({ configured, primary, secondary, showStatus = false }: { configured: boolean; primary: string; secondary: { label: string; href: string; jump?: boolean }; showStatus?: boolean }) {
   return <div className={styles.actions}>
-    {configured ? <Link className={`zyro-border-beam ${styles.btnPrimary}`} href="/register">{primary} <ArrowRight size={18} /></Link> : showStatus && <span className={styles.status} role="status">Workspace registration is currently unavailable.</span>}
+    {configured ? <Link className={`zyro-border-beam ${styles.btnPrimary}`} href="/pricing/select?plan=starter&interval=monthly" prefetch={false}>{primary} <ArrowRight size={18} /></Link> : showStatus && <span className={styles.status} role="status">Workspace registration is currently unavailable.</span>}
     <Link className={`zyro-border-beam ${styles.btnGhost}`} href={secondary.href} {...(secondary.jump ? { "data-jump": "" } : {})}>{secondary.label}{secondary.jump && <ArrowRight size={18} aria-hidden="true" />}</Link>
   </div>;
 }

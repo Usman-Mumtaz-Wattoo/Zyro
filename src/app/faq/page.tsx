@@ -19,7 +19,7 @@ const groups: { title: string; items: [string, ReactNode][] }[] = [
     ["Does ZYRO work without internet?", "ZYRO is a cloud service, so a working internet connection is needed to record sales and keep stock in sync across branches and devices."],
   ] },
   { title: "Plans, trial and billing", items: [
-    ["Is there a free trial?", "Yes. The Starter plan includes a 14-day free trial. Other plans start once payment is confirmed. There is no permanent free plan."],
+    ["Is there a free trial?", "Yes. The Starter plan includes a 14-day free trial, which starts after Rs. 0 card verification through Safepay. Other plans start once payment is confirmed. There is no permanent free plan."],
     ["Will I be charged automatically when the trial ends?", "No. ZYRO does not charge you automatically. When the trial ends, subscription features pause until you confirm a payment. Your data is kept so you can pick up where you left off."],
     ["How can I pay?", <>Subscriptions are currently paid by bank transfer or another method confirmed by the ZYRO team, after which your plan is activated. Online card payments are being prepared and are not live yet. Contact <a href={`mailto:${company.email}`}>{company.email}</a> for payment details.</>],
     ["Can I change or cancel my plan?", <>Yes. Contact us to upgrade, downgrade or cancel. Cancelling stops the next renewal; you keep access until the end of the period you have paid for. See the <Link href="/refund-policy">refund and cancellation policy</Link> for the details.</>],

@@ -381,14 +381,15 @@
    Light palette: electric blue #5595E8 as the single accent on cool, airy surfaces. Small text uses the deeper #2F6BBF
    (the pure accent is too light for body-size text on white); #5595E8 is used for fills, icons, rules and large shapes. */
 :global(html.light) .page {
-  --bg: #f7f9fd; --bg2: #eef3fa; --bg3: #e8f0fb; --panel: #ffffff; --panel2: #f2f6fc;
+  --landing-page-bg: #a3bcef;
+  --bg: var(--landing-page-bg); --bg2: #eef3fa; --bg3: #e8f0fb; --panel: #ffffff; --panel2: #f2f6fc;
   --line: #d5e1f0; --line2: #5595e8; --ice: #2f6bbf; --sky: #5595e8;
   --blue: #5595e8; --azure: #5595e8; --accent: #5595e8;
   --text: #17243a; --soft: #3f5572; --muted: #64748b; --navy: #17365f;
   --lift: 0 1px 2px #17365f0f, 0 18px 44px #17365f1a;
 }
-:global(html.light) .page .journey { background: linear-gradient(180deg, var(--bg), var(--bg2) 24%, var(--bg3) 58%, var(--bg)); }
-:global(html.light) .page .solid { background: #f7f9fdeb; border-color: #d5e1f0; box-shadow: 0 1px 0 #ffffffcc, 0 8px 30px #17365f12; }
+:global(html.light) .page .journey { background: var(--landing-page-bg); }
+:global(html.light) .page .solid { background: color-mix(in srgb, var(--landing-page-bg) 92%, transparent); border-color: #d5e1f0; box-shadow: 0 1px 0 #ffffffcc, 0 8px 30px #17365f12; }
 :global(html.light) .page :is(.navLink, .signIn, .copy h2, .heroCopy h1, .grandRow, .deviceCart li b, .donut li b, .finalCopy h2) { color: var(--navy); }
 :global(html.light) .page :is(.heroCopy p, .finalCopy p, .status, .cue, .rail a) { color: var(--soft); }
 :global(html.light) .page :is(.heroCopy .kicker, .kicker, .float small, .netTotal small, .badge) { color: var(--ice); }
@@ -401,7 +402,7 @@
 :global(html.light) .page :is(.device, .terminal, .panel, .dash, .matrix) { border-color: var(--line); background: linear-gradient(150deg, #ffffff, #f6f9fe 60%, #edf3fb); box-shadow: var(--lift), inset 0 1px 0 #fff; }
 :global(html.light) .page .deviceBar { border-color: var(--line); }
 :global(html.light) .page .glow { background: radial-gradient(ellipse 60% 55% at 72% 50%, #5595e840, transparent 70%), radial-gradient(ellipse 40% 40% at 8% 92%, #5595e826, transparent 70%); }
-:global(html.light) .page .hero .stage { background: radial-gradient(ellipse at 72% 38%, #e3eefc, var(--bg) 70%); }
+:global(html.light) .page .hero .stage { background: radial-gradient(ellipse at 72% 38%, #e3eefc40, transparent 70%), var(--landing-page-bg); }
 :global(html.light) .page .heroCopy h1 em, :global(html.light) .page .finalCopy h2 em { background: linear-gradient(100deg, #1f4f96, #3f7fd8 50%, #5595e8); background-clip: text; -webkit-background-clip: text; color: transparent; }
 :global(html.light) .page :is(.orbA, .orbB) { opacity: .3; }
 :global(html.light) .page .grid { background-image: linear-gradient(#5595e826 1px, transparent 1px), linear-gradient(90deg, #5595e826 1px, transparent 1px); }
@@ -423,9 +424,9 @@
 :global(html.light) .page .roleRow button { color: var(--navy); border-color: var(--line); background: #fff; }
 :global(html.light) .page .roleRow button[aria-pressed="true"] { border-color: #5595e8; background: #e3eefc; }
 :global(html.light) .page .matrix li { background: #fff; }
-:global(html.light) .page .finale .stage { background: radial-gradient(ellipse at 50% 38%, #5595e83d, transparent 62%), var(--bg3); }
+:global(html.light) .page .finale .stage { background: radial-gradient(ellipse at 50% 38%, #5595e83d, transparent 62%), var(--landing-page-bg); }
 :global(html.light) .page .rail a[aria-current="true"] i { background: #5595e8; }
-:global(html.light) .page .pricingFallback { color: var(--navy); background: var(--bg2); }
+:global(html.light) .page .pricingFallback { color: var(--navy); background: var(--landing-page-bg); }
 :global(html.light) .page .pricingFallback p { color: var(--soft); }
 
 @media (max-width: 900px) {

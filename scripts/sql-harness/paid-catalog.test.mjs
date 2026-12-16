@@ -12,6 +12,7 @@ const denied = async (sql, args, name) => {
 };
 const uid = () => crypto.randomUUID();
 const owner = uid(), customer = uid(), cashier = uid(), session = uid();
+const ingestSecret = "t".repeat(40);
 await db.exec(`insert into auth.users(id,email,email_confirmed_at) values ('${owner}','owner@zyro.test',now()),('${customer}','customer@zyro.test',now()),('${cashier}','cashier@zyro.test',now());
   insert into auth.sessions(id,user_id) values ('${session}','${owner}');
   insert into auth.mfa_factors(id,user_id,status,factor_type) values ('${uid()}','${owner}','verified','totp');
@@ -21,6 +22,21 @@ const as = async (user, mfa = false) => {
   const claims = JSON.stringify({ sub: user, role: "authenticated", aal: mfa ? "aal2" : "aal1", session_id: mfa ? session : uid() });
   await db.exec(`set role authenticated; select set_config('request.jwt.claims','${claims}',false); select set_config('request.jwt.claim.sub','${user}',false);`);
 };
+await as(owner, true);
+await row("select public.platform_set_ingest_key($1)", [crypto.createHash("sha256").update(ingestSecret).digest("hex")]);
+await db.exec("reset role");
+const cardSession = (org, operation, customerToken = null, tracker = null, previous = null, method = null, secret = ingestSecret) =>
+  row("select public.tenant_trial_card_session($1,$2,$3,$4,$5,$6,$7) as r", [org, secret, operation, customerToken, tracker, previous, method]);
+async function verifiedTrial(org, suffix) {
+  const customerToken = `cus_${suffix}-customer`, tracker = `track_${suffix}-session`, method = `pm_${suffix}-savedcard`;
+  await cardSession(org, "customer", customerToken);
+  await cardSession(org, "tracker", customerToken, tracker);
+  check(!(await row("select 1 from public.organization_subscriptions where organization_id=$1", [org])), "pending card creates no trial");
+  await denied("select public.tenant_trial_card_session($1,$2,'verify',$3,$4,null,$5)", [org, "wrong".repeat(8), customerToken, tracker, method], "browser cannot forge verification");
+  await denied("select public.tenant_trial_card_session($1,$2,'verify',$3,$4,null,$5)", [org, ingestSecret, customerToken, "track_wrong-0000", method], "unrelated tracker cannot verify trial");
+  await cardSession(org, "verify", customerToken, tracker, null, method);
+  await cardSession(org, "verify", customerToken, tracker, null, method);
+}
 const plans = (await row("select public.published_pricing() as data")).data;
 check(plans.length === 3, "three published plans");
 check(plans.map(p => p.code).join(",") === "starter,professional,enterprise", "display order");
@@ -48,6 +64,11 @@ await denied("select public.tenant_billing_invoices($1)", [uid()], "cross-tenant
 await as(cashier);
 await denied("select public.request_subscription_checkout($1,$2,'MONTHLY')", [business, plans[0].id], "cashier invoice write");
 const starterOrg = (await row("select public.create_business('Starter shop','Main','starter') as id")).id;
+check(!(await row("select 1 from public.organization_subscriptions where organization_id=$1", [starterOrg])), "business creation does not start a trial");
+await denied("select public.tenant_start_trial($1)", [starterOrg], "direct trial start requires verified card");
+await denied("select public.tenant_trial_card_session($1,$2,'get')", [business, ingestSecret], "trial card records are isolated from other businesses");
+await denied("select * from private.trial_card_verifications", [], "trial card records have no direct tenant access");
+await verifiedTrial(starterOrg, "starter1");
 const trial = await row("select status,trial_start,trial_end from public.organization_subscriptions where organization_id=$1", [starterOrg]);
 check(trial.status === "TRIALING" && new Date(trial.trial_end) - new Date(trial.trial_start) === 14 * 86400000, "exact 14-day trial");
 await row("select public.create_business('Starter shop','Main','starter') as id");
@@ -96,7 +117,6 @@ await db.exec("reset role");
 check((await row("select total_minor,billing_interval from private.billing_invoices where id=$1",[annualInvoice])).total_minor == 12999000, "Enterprise yearly invoice uses configured database price");
 check(!(await row("select 1 from public.organization_subscriptions where organization_id=$1",[enterpriseOrg])), "yearly invoice alone grants no paid access");
 // ---- Business-owner Safepay checkout (tenant functions) ----
-const ingestSecret = "t".repeat(40);
 await as(owner, true);
 await row("select public.platform_set_ingest_key($1)", [crypto.createHash("sha256").update(ingestSecret).digest("hex")]);
 await as(u3);
@@ -149,7 +169,8 @@ await db.exec(`insert into auth.users(id,email,email_confirmed_at) values ('${u4
 await as(u4);
 const proOrg = (await row("select public.create_business('Pro first','Main','professional') as id")).id;
 check((await row("select public.tenant_trial_eligibility($1) as r", [proOrg])).r.eligible === true, "paid-intent business may start the Starter trial once");
-await row("select public.tenant_start_trial($1)", [proOrg]);
+await denied("select public.tenant_start_trial($1)", [proOrg], "billing trial cannot bypass card verification");
+await verifiedTrial(proOrg, "paidfirst");
 await db.exec("reset role");
 const t2 = await row("select status,trial_start,trial_end from public.organization_subscriptions where organization_id=$1", [proOrg]);
 check(t2.status === "TRIALING" && new Date(t2.trial_end) - new Date(t2.trial_start) === 14 * 86400000, "tenant-started trial is exactly 14 days");

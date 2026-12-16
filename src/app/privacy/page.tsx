@@ -27,7 +27,7 @@ const sections: LegalSection[] = [
       <li><b>Business details:</b> business name, branches, tax settings and registration numbers you enter, and subscription plan.</li>
       <li><b>Team details:</b> email addresses, roles and branch access of the staff you invite.</li>
       <li><b>Business records:</b> products, prices, stock movements, purchases, sales, receipts, customers and reports you create while using ZYRO.</li>
-      <li><b>Billing records:</b> invoices, payment amounts, payment references and status. We do not store full card numbers; when online card payments are enabled they are handled by our payment provider.</li>
+      <li><b>Billing records:</b> invoices, payment amounts, payment references, saved payment method references and status. Safepay handles card details directly. ZYRO does not store full card numbers or security codes.</li>
       <li><b>Security and usage information:</b> sign-in times, IP address, browser and device type, and an audit trail of important actions (such as changes to staff access or billing), which we use to keep accounts safe.</li>
       <li><b>Messages you send us</b> by email, phone or WhatsApp.</li>
     </ul>

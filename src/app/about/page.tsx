@@ -85,7 +85,7 @@ export default function AboutPage() {
           <h2 className={styles.h2}>Bring your shop <em>into sync.</em></h2>
         </div>
         <div className={styles.actions}>
-          {configured && <Link className={`${styles.btn} ${styles.btnPrimary}`} href="/register">Start free trial <ArrowRight size={17} /></Link>}
+          {configured && <Link className={`${styles.btn} ${styles.btnPrimary}`} href="/pricing/select?plan=starter&interval=monthly" prefetch={false}>Start free trial <ArrowRight size={17} /></Link>}
           <Link className={`${styles.btn} ${styles.btnGhost}`} href="/contact">Talk to the team</Link>
         </div>
       </div>

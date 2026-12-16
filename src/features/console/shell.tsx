@@ -5,8 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   Activity, Bell, Building2, ChartNoAxesCombined, ChevronRight, CreditCard, FileText, FlaskConical, KeyRound, LayoutDashboard, Layers,
-  LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, ShieldCheck, Sun, Tags, Timer, UserRound, Users, X,
+  LogOut, Menu, Moon, Search, Settings, ShieldCheck, Sun, Tags, Timer, UserRound, Users, X,
 } from "lucide-react";
+import { SidebarToggle } from "@/components/sidebar-toggle";
+import { useSidebarPreference } from "@/components/use-sidebar-preference";
 import s from "./console.module.css";
 import { ToastProvider } from "./client";
 import { consoleSignOut } from "./actions";
@@ -29,13 +31,6 @@ const NAV = [
 ];
 const LABELS: Record<string, string> = Object.fromEntries(NAV.flatMap(g => g.items).map(i => [i.href.split("/").pop()!, i.label]));
 LABELS.print = "Print";
-
-function useStored(key: string): [boolean, (v: boolean) => void] {
-  const value = useSyncExternalStore(cb => { window.addEventListener("zyro-storage", cb); window.addEventListener("storage", cb); return () => { window.removeEventListener("zyro-storage", cb); window.removeEventListener("storage", cb); }; },
-    () => { try { return localStorage.getItem(key) === "1"; } catch { return false; } }, () => false);
-  const set = useCallback((v: boolean) => { try { localStorage.setItem(key, v ? "1" : "0"); } catch { /* storage unavailable */ } window.dispatchEvent(new Event("zyro-storage")); }, [key]);
-  return [value, set];
-}
 
 function useTheme(): ["light" | "dark", (t: "light" | "dark") => void] {
   const dark = useSyncExternalStore(cb => { window.addEventListener("pos-theme-change", cb); return () => window.removeEventListener("pos-theme-change", cb); },
@@ -62,32 +57,42 @@ function useOutside(open: boolean, close: () => void) {
 
 export function ConsoleShell({ email, userId, sandbox, children }: { email: string; userId: string; sandbox: boolean; children: ReactNode }) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useStored("zyro_console_collapsed");
+  const [sidebarCollapsed, setSidebarCollapsed] = useSidebarPreference("zyro_console_collapsed");
   const [drawer, setDrawer] = useState(false);
+  const drawerTrigger = useRef<HTMLButtonElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const closeDrawer = useCallback(() => {
+    setDrawer(false);
+    drawerTrigger.current?.focus();
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearchOpen(true); } };
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
   }, []);
   const isActive = (href: string) => href === "/platform-admin" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
   const segments = pathname.split("/").filter(Boolean).slice(1);
-  return <ToastProvider><div className={cx(s.root, collapsed && s.collapsed, drawer && s.drawerOpen)}>
-    <aside className={s.sidebar} aria-label="Control Center navigation">
-      <Link href="/platform-admin" className={s.brand} onClick={() => setDrawer(false)} aria-label="ZYRO Control Center">
-        <Image src="/brand/zyro-dark.svg" alt="ZYRO" width={101} height={30} className={s.brandLogo} priority/>
-        <Image src="/brand/icon-192.png" alt="ZYRO" width={34} height={34} className={s.brandIcon}/>
-        <span className={s.brandTag}>OWNER</span></Link>
+  return <ToastProvider><div className={cx(s.root, sidebarCollapsed && s.sidebarCollapsed, drawer && s.drawerOpen)}>
+    <aside id="console-sidebar" className={s.sidebar} aria-label="Control Center navigation"
+      onKeyDown={event => { if (drawer && event.key === "Escape") closeDrawer(); }}>
+      <div className={s.sidebarHeader}>
+        <Link href="/platform-admin" className={s.brand} onClick={() => setDrawer(false)} aria-label="ZYRO Control Center">
+          <Image src="/brand/zyro-dark.svg" alt="ZYRO" width={101} height={30} className={s.brandLogo} priority/>
+          <Image src="/brand/icon-192.png" alt="" width={36} height={36} className={s.compactLogo}/>
+          <span className={s.brandTag}>OWNER</span>
+        </Link>
+        <SidebarToggle className={s.desktopOnly} expanded={!sidebarCollapsed} controls="console-sidebar"
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)} />
+        <button type="button" className={cx(s.mobileOnly, s.drawerClose)} aria-label="Close navigation" onClick={closeDrawer}><X size={18} aria-hidden="true" /></button>
+      </div>
       <nav className={s.nav}>{NAV.map(group => <div key={group.group} className={s.navGroup}><div className={s.navLabel}>{group.group}</div>
-        {group.items.map(({ href, label, icon: Icon }) => <Link key={href} href={href} className={cx(s.navItem, isActive(href) && s.navActive)} aria-current={isActive(href) ? "page" : undefined} onClick={() => setDrawer(false)}>
-          <Icon size={17}/><span className={s.navText}>{label}</span><span className={s.navTip}>{label}</span></Link>)}</div>)}</nav>
-      <div className={s.sidebarFoot}>{sandbox && <span className={s.envPill}><FlaskConical size={11}/>SAFEPAY SANDBOX</span>}<span>Owner access · MFA verified</span></div>
+        {group.items.map(({ href, label, icon: Icon }) => <Link key={href} href={href} className={cx(s.navItem, isActive(href) && s.navActive)} aria-current={isActive(href) ? "page" : undefined} aria-label={label} title={sidebarCollapsed ? label : undefined} onClick={() => setDrawer(false)}>
+          <Icon size={17} aria-hidden="true"/><span>{label}</span></Link>)}</div>)}</nav>
+      <div className={s.sidebarFoot}>{sandbox && <span className={s.envPill} title="Safepay sandbox"><FlaskConical size={14} aria-hidden="true"/><span>SAFEPAY SANDBOX</span></span>}<span className={s.sidebarStatus}>Owner access · MFA verified</span></div>
     </aside>
-    <div className={s.backdrop} onClick={() => setDrawer(false)}/>
+    <div className={s.backdrop} onClick={closeDrawer}/>
     <div className={s.main}>
       <header className={s.topbar}>
-        <button type="button" className={cx(s.btn, s.ghost, s.iconBtn, s.mobileOnly)} onClick={() => setDrawer(true)} aria-label="Open navigation"><Menu size={18}/></button>
-        <button type="button" className={cx(s.btn, s.ghost, s.iconBtn, s.desktopOnly)} onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
-          {collapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}</button>
+        <button ref={drawerTrigger} type="button" className={cx(s.btn, s.ghost, s.iconBtn, s.mobileOnly)} onClick={() => setDrawer(!drawer)} aria-label={drawer ? "Close navigation" : "Open navigation"} aria-expanded={drawer} aria-controls="console-sidebar"><Menu size={18} aria-hidden="true" /></button>
         <nav className={s.crumbs} aria-label="Breadcrumb">
           <Link href="/platform-admin">Control Center</Link>
           {segments.map((seg, i) => { const href = "/platform-admin/" + segments.slice(0, i + 1).join("/"); const last = i === segments.length - 1;

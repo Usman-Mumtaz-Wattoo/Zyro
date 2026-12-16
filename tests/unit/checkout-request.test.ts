@@ -4,6 +4,7 @@ const { workspace, rpc, cookieDelete, tracker, passport, config, status } = vi.h
   workspace: vi.fn(), rpc: vi.fn(), cookieDelete: vi.fn(), tracker: vi.fn(), passport: vi.fn(), config: vi.fn(), status: vi.fn(),
 }));
 vi.mock("@/lib/permissions/workspace", () => ({ requireWorkspace: workspace }));
+vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ delete: cookieDelete }) }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`Redirect ${path}`); } }));
@@ -34,7 +35,7 @@ describe("business owner Safepay checkout", () => {
   it("uses the session business and the database amount, ignoring forged fields, then redirects to Safepay", async () => {
     await expect(startCheckout({}, form({ organization: "another-business", amount: "1", p_org: "x" }))).rejects.toThrow(/Redirect https:\/\/sandbox\.example\/embedded\/\?tracker=track_12345678-abcd/);
     expect(rpc).toHaveBeenCalledWith("request_subscription_checkout", { p_org: "org-from-session", p_plan: plan, p_interval: "MONTHLY" });
-    expect(tracker).toHaveBeenCalledWith(expect.anything(), 249900n, "PKR", "INV-1", "zyro-subscription");
+    expect(tracker).toHaveBeenCalledWith(expect.anything(), 249900n, "PKR", "INV-1", "zyro-subscription", undefined);
     expect(rpc).toHaveBeenCalledWith("tenant_start_gateway_payment", { p_org: "org-from-session", p_invoice: "invoice-1", p_tracker: "track_12345678-abcd" });
     expect(cookieDelete).toHaveBeenCalled();
   });
@@ -71,16 +72,18 @@ describe("business owner Safepay checkout", () => {
       return { data: "payment-1", error: null };
     });
     await expect(changePlan({}, form({ amount: "1" }))).rejects.toThrow(/Redirect https:\/\/sandbox\.example/);
-    expect(tracker).toHaveBeenCalledWith(expect.anything(), 123400n, "PKR", "INV-UP", "zyro-subscription");
+    expect(tracker).toHaveBeenCalledWith(expect.anything(), 123400n, "PKR", "INV-UP", "zyro-subscription", undefined);
     expect(rpc).toHaveBeenCalledWith("tenant_change_plan", { p_org: "org-from-session", p_plan: plan, p_interval: "MONTHLY" });
     tracker.mockClear();
     rpc.mockImplementation(async () => ({ data: { result: "scheduled" }, error: null }));
     await expect(changePlan({}, form())).rejects.toThrow("Redirect /workspace/billing?notice=scheduled");
     expect(tracker).not.toHaveBeenCalled();
   });
-  it("starts a trial through the eligibility-checked RPC only", async () => {
-    await expect(startTrial()).rejects.toThrow("Redirect /workspace/welcome");
-    expect(rpc).toHaveBeenCalledWith("tenant_start_trial", { p_org: "org-from-session" });
+  it("routes eligible owners through card verification without starting the trial", async () => {
+    rpc.mockResolvedValue({ data: { eligible: true }, error: null });
+    await expect(startTrial()).rejects.toThrow("Redirect /trial-card");
+    expect(rpc).toHaveBeenCalledWith("tenant_trial_eligibility", { p_org: "org-from-session" });
+    expect(rpc).not.toHaveBeenCalledWith("tenant_start_trial", expect.anything());
     rpc.mockResolvedValue({ error: { code: "22023" } });
     await expect(startTrial()).rejects.toThrow("Redirect /workspace/billing?notice=trial-unavailable");
   });

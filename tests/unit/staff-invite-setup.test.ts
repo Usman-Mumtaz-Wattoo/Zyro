@@ -27,6 +27,7 @@ beforeEach(() => {
   rpc.mockResolvedValue({ data: invite, error: null });
   signInWithOtp.mockResolvedValue({ error: null });
   updateUser.mockResolvedValue({ error: null });
+  getUser.mockResolvedValue({ data: { user: { email: invite.email, email_confirmed_at: "today" } }, error: null });
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -41,6 +42,7 @@ it("sends verification to the invited address without accepting a password", asy
 });
 
 it("does not change a password before the right account is verified", async () => {
+  getUser.mockResolvedValueOnce({ data: { user: { email: "other@example.test", email_confirmed_at: "today" } }, error: null });
   expect((await setInvitedPassword({}, setupForm())).error).toContain("Verify");
   expect(updateUser).not.toHaveBeenCalled();
   expect(rpc).not.toHaveBeenCalledWith("accept_staff_invitation", expect.anything());

@@ -1,0 +1,33 @@
+.toggle {
+  --toggle-accent: var(--c-accent, var(--accent));
+  --toggle-ink: var(--c-accent-text, var(--dashboard-accent-text));
+  --toggle-fill: var(--c-accent-soft, var(--dashboard-accent-soft));
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--c-border-strong, var(--dashboard-border-strong));
+  border-radius: 9px;
+  background: var(--c-surface, var(--dashboard-surface));
+  color: var(--c-text-2, var(--dashboard-text-secondary));
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.toggle svg { flex: none; color: var(--toggle-accent); }
+.toggle:hover, .toggle[aria-expanded="false"] {
+  border-color: color-mix(in srgb, var(--toggle-accent) 40%, transparent);
+  background: var(--toggle-fill);
+  color: var(--toggle-ink);
+}
+.toggle[aria-expanded="false"]:hover { border-color: var(--toggle-accent); }
+.toggle[aria-expanded="true"] {
+  border-color: #94a3b84d;
+  background: #ffffff0d;
+}
+.toggle[aria-expanded="true"] svg { color: #dbeafe; }
+.toggle[aria-expanded="true"]:hover { background: #ffffff20; border-color: #93c5fd; }
+
+@media (prefers-reduced-motion: reduce) { .toggle { transition: none; } }

@@ -154,7 +154,7 @@
   --showcase-active: #dcecff;
   --showcase-shadow: #31577c44;
   color: #142b4c;
-  background: radial-gradient(ellipse at 50% 28%, #dcecff 0%, #eef5ff 56%, #f5f9ff 82%);
+  background: var(--landing-page-bg, #f5f9ff);
 }
 
 @media (max-width: 600px) {

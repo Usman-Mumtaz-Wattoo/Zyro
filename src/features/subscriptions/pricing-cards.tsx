@@ -22,7 +22,7 @@ export function PricingCards({ plans, configured }: { plans: PublicPlan[]; confi
         <h3>{plan.name}</h3><p className={styles.description}>{plan.description}</p>
         <div className={styles.price}><strong>{money(amount, plan.currency)}</strong><span> / {interval === "monthly" ? "month" : "year"}</span></div>
         <p className={styles.annual}>{interval === "yearly" && savings > 0 ? `Save ${money(savings, plan.currency)} compared with monthly billing` : "Billed at the selected interval"}</p>
-        {starter && <p className={styles.trial}>{plan.trial_days}-day free trial on Starter only</p>}
+        {starter && <p className={styles.trial}>{plan.trial_days}-day free trial · Rs. 0 card verification</p>}
         {configured ? <Link className={styles.cta} href={`/pricing/select?plan=${encodeURIComponent(plan.code ?? plan.id)}&interval=${interval}`}>{starter ? "Start free trial" : `Choose ${plan.name}`}</Link> : <span className={styles.unavailable}>Registration is temporarily unavailable</span>}
         <ul>{plan.features.map(f => <li key={f.feature}>{f.limit !== null ? `Up to ${f.limit} ${labels[f.feature] ?? f.feature}` : ["branches","staff","products"].includes(f.feature) ? `Unlimited ${labels[f.feature] ?? f.feature}` : labels[f.feature] ?? f.feature}</li>)}</ul>
       </article>;

@@ -19,6 +19,9 @@ export async function seed(db, p) {
   await as(p.ownerB);
   const orgB = (await db.query("select public.create_business('Shop B','Main','starter') as id")).rows[0].id;
   await as(null);
+  // Module fixtures model already activated tenants; the card-verification flow has its own tests.
+  await db.query("select private.start_trial($1)", [orgA]);
+  await db.query("select private.start_trial($1)", [orgB]);
   await db.exec("set session_replication_role = replica");
   for (const [k, role] of [["manager","MANAGER"],["cashier","CASHIER"],["inv","INVENTORY_MANAGER"],["acct","ACCOUNTANT"],["custom","CASHIER"]]) {
     await db.query("insert into public.organization_memberships(organization_id,user_id,role) values ($1,$2,$3)", [orgA, p[k], role]);
