@@ -904,3 +904,11 @@ html.dark .app-shell .button:hover:not(:disabled) { background: #3b82f6; border-
   .zyro-border-beam:is(:hover, :focus-visible)::after { animation: zyro-border-orbit 3s linear infinite; }
 }
 @keyframes zyro-border-orbit { to { --zyro-beam-angle: 450deg; } }
+.workspace-loading { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.workspace-loading > span { height: 34px; border-radius: 8px; background: var(--surface-subtle); }
+.workspace-loading > .workspace-loading-title { width: min(36%, 220px); margin-bottom: 8px; }
+.workspace-nav-pending { margin-inline-start: auto; width: 9px; height: 9px; flex: none; border-radius: 50%; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-loading > span, .workspace-nav-pending { animation: workspace-loading-pulse 1s ease-in-out infinite alternate; }
+}
+@keyframes workspace-loading-pulse { from { opacity: .45; } to { opacity: 1; } }

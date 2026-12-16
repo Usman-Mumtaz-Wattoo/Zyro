@@ -16,8 +16,16 @@ export async function proxy(request: NextRequest) {
       }
     }
   });
-  await supabase.auth.getUser();
-  response.headers.set("Cache-Control", "private, no-store");
+  const workspace = /^\/workspace(?:\/|$)/.test(request.nextUrl.pathname);
+  // Refresh cookies here. Workspace server handlers verify the user before reading data.
+  if (workspace) await supabase.auth.getSession();
+  else await supabase.auth.getUser();
+
+  if (!workspace || request.headers.get("RSC") !== "1" || response.cookies.getAll().length) {
+    response.headers.set("Cache-Control", "private, no-store");
+  } else {
+    response.headers.set("Cache-Control", "private, no-cache");
+  }
   return response;
 }
 export const config = { matcher: ["/platform-admin/:path*", "/platform-verification", "/platform-invite", "/account/update-password", "/api/platform-admin/:path*", "/workspace/:path*", "/onboarding", "/trial-card", "/api/billing/safepay/trial-return", "/login", "/register", "/invite", "/auth/:path*"] };

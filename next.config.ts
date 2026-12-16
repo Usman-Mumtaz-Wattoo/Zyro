@@ -29,7 +29,7 @@ function prepareWindowsRouteFolders() {
 const config: NextConfig = {
   // Keep Next's parallel prerender workers from hitting this Windows workspace's
   // intermittent EPERM while creating generated route directories.
-  experimental: { cpus: 1 },
+  experimental: { cpus: 1, staleTimes: { dynamic: 30, static: 180 } },
   // `next dev` blocks asset, HMR and module requests from any host other than
   // localhost. Through a tunnel that leaves the page as unhydrated server HTML,
   // so the scroll-driven 3D scenes never start. Production builds ignore this.

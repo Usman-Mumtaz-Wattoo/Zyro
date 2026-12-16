@@ -2,27 +2,37 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/features/auth/require-user";
+import type { BranchOption } from "@/lib/branch-select";
+import type { BannerRow } from "@/features/subscriptions/billing-model";
 import { can as canWith, type Permission } from "./index";
+
+type Bootstrap = {
+  organization_id: string;
+  role: string;
+  organization_name: string;
+  access: { role_label?: string; permissions?: string[] };
+  branches: BranchOption[];
+  subscription: BannerRow;
+  gate: "open" | "no_plan" | "inactive";
+};
 
 const readWorkspace = cache(async () => {
   const { client, user } = await requireUser();
-  // The initial MVP selects the earliest active membership deterministically.
-  // Browser-supplied organization identifiers never establish authority.
-  const { data, error } = await client.from("organization_memberships")
-    .select("organization_id,role").eq("user_id", user.id).eq("active", true)
-    .order("created_at").order("organization_id").limit(1);
+  const { data, error } = await client.rpc("get_workspace_bootstrap");
   if (error) throw new Error("Unable to verify business access");
-  if (!data?.length) redirect("/onboarding");
-  const membership = data[0];
-  // Effective permissions (built-in role, template or custom role) are resolved by the database.
-  const access = await client.rpc("my_access", { p_organization_id: membership.organization_id });
-  if (access.error || !access.data) throw new Error("Unable to verify business access");
-  const permissions: ReadonlySet<string> = new Set<string>(Array.isArray(access.data.permissions) ? access.data.permissions : []);
+  if (!data) redirect("/onboarding");
+
+  const bootstrap = data as Bootstrap;
+  const permissions: ReadonlySet<string> = new Set(bootstrap.access.permissions ?? []);
   return {
     client, user,
-    organizationId: membership.organization_id as string,
-    role: membership.role as string,
-    roleLabel: String(access.data.role_label ?? membership.role),
+    organizationId: bootstrap.organization_id,
+    organizationName: bootstrap.organization_name,
+    role: bootstrap.role,
+    roleLabel: bootstrap.access.role_label ?? bootstrap.role,
+    branches: bootstrap.branches,
+    subscription: bootstrap.subscription,
+    gate: bootstrap.gate,
     permissions,
     can: (required: Permission | readonly Permission[]) => canWith(permissions, required),
   };

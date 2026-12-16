@@ -1,3 +1,5 @@
+import { WorkspaceLoading } from "@/components/workspace-loading";
+
 export default function Loading() {
-  return <main className="workspace workspace-panel" aria-busy="true"><p role="status">Loading workspace…</p></main>;
+  return <WorkspaceLoading label="workspace" />;
 }

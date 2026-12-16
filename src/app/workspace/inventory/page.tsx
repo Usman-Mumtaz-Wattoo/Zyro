@@ -64,7 +64,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         <button className="button">Start count</button>
       </form>
       {!!counts?.length && <div className="table-wrap"><table><thead><tr><th>Count</th><th>Branch</th><th>Started</th><th>Status</th></tr></thead><tbody>
-        {counts.map(c => <tr key={c.id}><td><Link href={`/workspace/inventory/counts/${c.id}`}>{c.name}</Link></td><td>{branchName.get(c.branch_id) ?? "-"}</td><td>{new Date(c.created_at).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi" })}</td><td>{c.status}</td></tr>)}
+        {counts.map(c => <tr key={c.id}><td><Link prefetch={false} href={`/workspace/inventory/counts/${c.id}`}>{c.name}</Link></td><td>{branchName.get(c.branch_id) ?? "-"}</td><td>{new Date(c.created_at).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi" })}</td><td>{c.status}</td></tr>)}
       </tbody></table></div>}
     </section>}
   </main>;

@@ -16,6 +16,22 @@ const denied = async (sql, args, name, code) => {
   throw new Error(`FAILED (succeeded): ${name}`);
 };
 
+// ---- Workspace bootstrap ----------------------------------------------------
+const bootstrap = async () => (await one("select public.get_workspace_bootstrap() as b")).b;
+await as(p.owner);
+const ownerBootstrap = await bootstrap();
+const expectedAccess = (await one("select public.my_access($1) as access, public.subscription_gate($1) as gate", [orgA]));
+check(ownerBootstrap.organization_id === orgA && ownerBootstrap.role === "OWNER" &&
+  ownerBootstrap.branches.some(branch => branch.id === branchA) &&
+  ownerBootstrap.gate === expectedAccess.gate &&
+  JSON.stringify(ownerBootstrap.access) === JSON.stringify(expectedAccess.access), "bootstrap preserves organization, branches, permissions, and subscription gate");
+await as(p.ownerB);
+check((await bootstrap()).organization_id === orgB, "bootstrap selects the other owner's business without exposing the first");
+await as(p.outsider);
+check(await bootstrap() === null, "bootstrap returns no workspace for an authenticated user without a membership");
+await as(p.cashier);
+check((await bootstrap()).subscription === null, "bootstrap hides the subscription details from non-owners");
+
 // ---- Audit viewer -----------------------------------------------------------
 await as(p.owner);
 await db.query("select public.save_custom_role($1,null,'Auditor','',array['reports.read'])", [orgA]);

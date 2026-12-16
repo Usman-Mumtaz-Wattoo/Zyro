@@ -5,12 +5,11 @@ import { useSidebarPreference } from "@/components/use-sidebar-preference";
 
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeftRight,
   BarChart3,
-  ArrowDownUp,
   Bell,
   Boxes,
   Clock,
@@ -24,7 +23,6 @@ import {
   Menu,
   Moon,
   Package,
-  PackageSearch,
   Percent,
   Receipt,
   ScrollText,
@@ -35,12 +33,10 @@ import {
   Ticket,
   Sun,
   Truck,
-  ListOrdered,
   Users,
   X,
 } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
-import { WorkspaceNavigationPreloader } from "@/components/workspace-navigation-preloader";
 import { can as canWith, type Permission } from "@/lib/permissions";
 
 type Icon = typeof LayoutDashboard;
@@ -143,6 +139,11 @@ function isActive(pathname: string, href: string) {
   return href === "/workspace" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function NavigationPending() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="workspace-nav-pending" role="status" aria-label="Loading page" /> : null;
+}
+
 export function WorkspaceShell({
   organizationName,
   userEmail,
@@ -187,6 +188,20 @@ export function WorkspaceShell({
     params.set("refresh", version);
     router.replace(`${pathname}?${params}`, { scroll: false });
   }, [pathname, search, refreshId, freshPages, router]);
+  const [hoveredHref, setHoveredHref] = useState("");
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+  function cancelPrefetch() {
+    clearTimeout(hoverTimer.current);
+    setHoveredHref("");
+  }
+  function prefetchOnHover(event: React.PointerEvent, href: string) {
+    if (event.pointerType !== "mouse" || gate !== "open" || href === pathname) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setHoveredHref(href), 180);
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useSidebarPreference("zyro_workspace_collapsed");
   const onPos = pathname === "/workspace/pos";
@@ -211,7 +226,6 @@ export function WorkspaceShell({
 
   return (
     <div className="app-shell" data-sidebar-collapsed={compactSidebar || undefined} data-pos-focus={posFocus || undefined}>
-      {gate === "open" && <WorkspaceNavigationPreloader />}
       <aside id="workspace-sidebar" className={`app-sidebar${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
         <div className="sidebar-brand">
           <BrandLogo compact />
@@ -239,10 +253,11 @@ export function WorkspaceShell({
                 const active = item.href === activeHref;
                 return <Link className={`nav-item${active ? " active" : ""}`} href={freshPages[item.href] ?? item.href} key={item.href} aria-current={active ? "page" : undefined}
                   aria-label={item.label} title={compactSidebar ? item.label : undefined}
-                  prefetch={false}
-                  onClick={() => setMenuOpen(false)}>
+                  prefetch={hoveredHref === item.href}
+                  onPointerEnter={event => prefetchOnHover(event, item.href)} onPointerLeave={cancelPrefetch}
+                  onClick={() => { cancelPrefetch(); setMenuOpen(false); }}>
                   <IconComponent size={17} strokeWidth={1.9} aria-hidden="true" /><span>{item.label}</span>
-                  {item.href === "/workspace/pos" && <span className="nav-badge">Cashier</span>}
+                  {item.href === "/workspace/pos" && <span className="nav-badge">Cashier</span>}<NavigationPending />
                 </Link>;
               })}
               </div>
