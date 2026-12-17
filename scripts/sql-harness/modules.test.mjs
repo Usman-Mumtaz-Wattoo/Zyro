@@ -671,5 +671,20 @@ check(Number((await one("select sum(points) as n from public.loyalty_ledger wher
 const pointsItem = (await one("select id from public.sale_items where sale_id=$1", [pointsSale.sale_id])).id;
 for (let i=0; i<2; i++) await q("select public.process_refund($1,$2,$3,$4,'bank_transfer','Part return',true,$5::jsonb)", [orgA, branchA, pointsSale.sale_id, rk(), JSON.stringify([{ saleItemId: pointsItem, quantity: 1 }])]);
 check(Number((await one("select sum(points) as n from public.loyalty_ledger where sale_id=$1 and reason='Restored on refund'", [pointsSale.sale_id])).n) === 2, "partial refunds restore all redeemed points when the full sale is returned");
+
+for (const name of ["HasanAli", "Zain Ali", "Ali Raza", "Ali"]) {
+  await q("select public.save_customer($1,null,$2,null,null)", [orgA, name]);
+}
+const ranked = await q("select * from public.search_workspace_customers($1,' ALI ',26,0)", [orgA]);
+check(JSON.stringify(ranked.map(customer => customer.full_name)) === JSON.stringify(["Ali", "Ali Raza", "Zain Ali", "HasanAli"]),
+  "customer search ranks exact, leading, word-start, and partial name matches");
+const pageRank = await q("select * from public.search_workspace_customers($1,'ali',1,1)", [orgA]);
+check(pageRank.length === 1 && pageRank[0].full_name === "Ali Raza", "customer search ranks before paging");
+const phones = await q("select * from public.search_workspace_customers($1,'0301',10,0,true)", [orgA]);
+check(phones[0]?.id === cust1, "customer picker can find an exact phone");
+check((await q("select * from public.search_workspace_customers($1,'0301',10,0)", [orgA])).length === 0,
+  "Customers page search uses names");
+await as(p.ownerB);
+await denied("select public.search_workspace_customers($1,'ali',10,0)", [orgA], "customer search is tenant scoped", "42501");
 await db.close();
 console.log(`modules: ${passed} checks passed`);

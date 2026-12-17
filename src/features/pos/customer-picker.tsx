@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, useTransition } from "react";
+import { rankCustomerMatches } from "@/features/customers/customer-search";
 import { addPosCustomer, lookupPosCustomers, type PosCustomer } from "./actions";
 
 export function CustomerPicker({ customers, value, onChange }: { customers: PosCustomer[]; value: string; onChange: (id: string) => void }) {
@@ -15,7 +16,7 @@ export function CustomerPicker({ customers, value, onChange }: { customers: PosC
   const merged = [...new Map([...customers, ...extra].map(customer => [customer.id, customer])).values()];
   const selected = merged.find(customer => customer.id === value);
   const term = query.trim().toLowerCase();
-  const matches = merged.filter(customer => !term || `${customer.full_name} ${customer.phone ?? ""}`.toLowerCase().includes(term)).slice(0, 8);
+  const matches = rankCustomerMatches(merged, term).slice(0, 8);
 
   useEffect(() => {
     if (!open || term.length < 2) return;

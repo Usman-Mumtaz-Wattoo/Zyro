@@ -22,15 +22,11 @@ export async function lookupPosCustomers(value: string): Promise<PosCustomer[]> 
   const { client, organizationId } = await requireWorkspace("pos.sell");
   const parsed = z.string().trim().min(1).max(100).safeParse(value);
   if (!parsed.success) return [];
-  const escaped = parsed.data.replace(/[\\%_]/g, "\\$&");
-  const base = () => client.from("customers").select("id,full_name,phone").eq("organization_id", organizationId);
-  const [names, phones] = await Promise.all([
-    base().ilike("full_name", `%${escaped}%`).order("full_name").limit(100),
-    base().ilike("phone", `%${escaped}%`).order("full_name").limit(100),
-  ]);
-  if (names.error || phones.error) throw new Error("Unable to search customers");
-  const found = [...(names.data ?? []), ...(phones.data ?? [])];
-  return found.filter((customer, index) => found.findIndex(other => other.id === customer.id) === index).slice(0, 100);
+  const { data, error } = await client.rpc("search_workspace_customers", {
+    p_org: organizationId, p_search: parsed.data, p_limit: 100, p_offset: 0, p_include_phone: true,
+  });
+  if (error) throw new Error("Unable to search customers");
+  return ((data ?? []) as PosCustomer[]).map(({ id, full_name, phone }) => ({ id, full_name, phone }));
 }
 
 export async function lookupPosProducts(value: string, mode: "search" | "scan" = "search"): Promise<PosProduct[]> {
@@ -47,7 +43,10 @@ export async function lookupPosProducts(value: string, mode: "search" | "scan" =
     base().ilike("barcode", codePattern).order("id").limit(scanning ? 1 : 40),
     base().ilike("sku", codePattern).order("id").limit(scanning ? 1 : 40),
     ...(alternate ? [base().eq("barcode", alternate).limit(1)] : []),
-    ...(!scanning ? [base().ilike("name", `%${escaped}%`).order("name").limit(100)] : []),
+    ...(!scanning ? [
+      base().ilike("name", `${escaped}%`).order("name").limit(40),
+      base().ilike("name", `%${escaped}%`).order("name").limit(100),
+    ] : []),
   ]);
   if (results.some(result => result.error)) throw new Error("Unable to search the product catalog");
   const found = results.flatMap(result => result.data ?? []);

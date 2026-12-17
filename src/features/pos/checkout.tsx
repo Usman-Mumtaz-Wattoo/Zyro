@@ -5,7 +5,7 @@ import { Camera, ShoppingCart, X } from "lucide-react";
 import { discardHeldCart, holdCart as holdCartAction, loadHeldCartProducts, lookupPosProducts, posCustomerAccount, previewCoupon, syncOfflineSale, type CouponPreview, type HeldCart, type PosCustomer, type PosProduct, type SalePayload } from "./actions";
 import { CustomerPicker } from "./customer-picker";
 import { BarcodeCamera } from "./barcode-camera";
-import { catalogSearchRank, catalogSearchTerm, exactCatalogProduct } from "./catalog-search";
+import { catalogSearchTerm, exactCatalogProduct, rankCatalogProducts } from "./catalog-search";
 import { calculateInvoice, formatMoney, parseMoney } from "@/lib/money/calculate";
 import { buildTenders, couponDiscount, taxMethod } from "./pricing";
 
@@ -135,14 +135,10 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
   }, [query]);
   const stockOf = (p: Product) => p.stock[branchId] ?? 0;
 
-  const visible = useMemo(() => {
-    const term = catalogSearchTerm(query);
-    return catalog.map(product => ({ product, rank: catalogSearchRank(product, term, category) }))
-      .filter(result => result.rank >= 0)
-      .sort((left, right) => right.rank - left.rank)
-      .slice(0, 100)
-      .map(result => result.product);
-  }, [catalog, query, category]);
+  const visible = useMemo(
+    () => rankCatalogProducts(catalog, catalogSearchTerm(query), category).slice(0, 100),
+    [catalog, query, category],
+  );
 
   // Per-line discounts: each must be a valid amount not above the line value.
   const lineDiscounts = cart.map(line => {

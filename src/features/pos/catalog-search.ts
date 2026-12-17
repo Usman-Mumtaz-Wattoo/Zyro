@@ -1,5 +1,8 @@
 type ProductCodes = { sku: string; barcode: string | null };
 
+type SearchableProduct = ProductCodes & { name: string; variant_label: string | null; category_id: string | null };
+const nameOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
 export function catalogSearchTerm(value: string) {
   return value.trim().toLowerCase();
 }
@@ -19,7 +22,7 @@ export function exactCatalogProduct<T extends ProductCodes>(products: readonly T
 }
 
 export function catalogSearchRank(
-  product: ProductCodes & { name: string; variant_label: string | null; category_id: string | null },
+  product: SearchableProduct,
   term: string,
   category: string,
 ) {
@@ -27,11 +30,30 @@ export function catalogSearchRank(
   if (!term) return inCategory ? 0 : -1;
   const barcode = catalogSearchTerm(product.barcode ?? "");
   const sku = catalogSearchTerm(product.sku);
-  if (barcode === term) return 4;
-  if (sku === term) return 3;
-  if (barcode && barcode === alternateBarcode(term)) return 2;
-  if (barcode.includes(term) || sku.includes(term)) return 1;
-  return inCategory && (catalogSearchTerm(product.name).includes(term)
-    || catalogSearchTerm(product.variant_label ?? "").includes(term)
-    || product.category_id === term) ? 0 : -1;
+  if (barcode === term) return 10;
+  if (sku === term) return 9;
+  if (barcode && barcode === alternateBarcode(term)) return 8;
+
+  const name = catalogSearchTerm(product.name);
+  if (inCategory && name === term) return 7;
+  if (inCategory && name.startsWith(term)) return 6;
+  if (barcode.startsWith(term) || sku.startsWith(term)) return 5;
+  if (inCategory) {
+    const wordBoundaryMatches = [...name.matchAll(/[^\p{L}\p{N}]+/gu)];
+    if (wordBoundaryMatches.some(match => name.startsWith(term, match.index + match[0].length))) return 4;
+    if (name.includes(term)) return 3;
+  }
+  if (barcode.includes(term) || sku.includes(term)) return 2;
+  return inCategory && (catalogSearchTerm(product.variant_label ?? "").includes(term)
+    || product.category_id === term) ? 1 : -1;
+}
+
+export function rankCatalogProducts<T extends SearchableProduct>(products: readonly T[], term: string, category: string) {
+  return products.map(product => ({ product, rank: catalogSearchRank(product, term, category) }))
+    .filter(result => result.rank >= 0)
+    .sort((left, right) => right.rank - left.rank
+      || (term ? left.product.name.length - right.product.name.length : 0)
+      || nameOrder.compare(left.product.name, right.product.name)
+      || nameOrder.compare(left.product.sku, right.product.sku))
+    .map(result => result.product);
 }
