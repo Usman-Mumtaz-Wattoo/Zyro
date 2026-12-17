@@ -21,6 +21,17 @@ describe("POS catalog search", () => {
     ]);
   });
 
+  it("shows SKU 004 without unrelated barcodes containing those digits", () => {
+    const chickpeas = { ...coffee, name: "Chickpeas 500 g", sku: "DEMO-UB-004", barcode: "8964004123456" };
+    const foil = { ...coffee, name: "Aluminium Foil 10 m", sku: "DEMO-UB-047", barcode: "8964004654321" };
+    const prefix = { ...coffee, name: "Bottled Water", sku: "DEMO-UB-048", barcode: "0046175235597" };
+    const otherSku = { ...coffee, name: "Flour", sku: "DEMO-UB-1004", barcode: null };
+    const numberInName = { ...coffee, name: "Mix 004", sku: "MIX", barcode: null };
+    expect(rankCatalogProducts([foil, prefix, otherSku, numberInName, chickpeas], "004", "")).toEqual([chickpeas]);
+    expect(rankCatalogProducts([foil, prefix, otherSku], "004", "")).toEqual([prefix, otherSku]);
+    expect(rankCatalogProducts([foil, prefix], "0046175235597", "")).toEqual([prefix]);
+  });
+
   it("keeps exact codes above name matches", () => {
     const nameMatch = { ...shirt, name: "COFFEE-250" };
     expect(rankCatalogProducts([nameMatch, coffee], "coffee-250", "")).toEqual([coffee, nameMatch]);

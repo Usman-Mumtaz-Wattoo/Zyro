@@ -7,6 +7,10 @@ export function catalogSearchTerm(value: string) {
   return value.trim().toLowerCase();
 }
 
+export function isNumericCatalogTerm(term: string) {
+  return /^\d+$/.test(term);
+}
+
 // Some readers return a UPC-A as an EAN-13 with a leading zero.
 export function alternateBarcode(value: string) {
   if (/^\d{12}$/.test(value)) return "0" + value;
@@ -34,6 +38,12 @@ export function catalogSearchRank(
   if (sku === term) return 9;
   if (barcode && barcode === alternateBarcode(term)) return 8;
 
+  if (isNumericCatalogTerm(term)) {
+    if (sku.split(/\D+/).includes(term)) return 7;
+    if (barcode.startsWith(term)) return 5;
+    return sku.includes(term) ? 2 : -1;
+  }
+
   const name = catalogSearchTerm(product.name);
   if (inCategory && name === term) return 7;
   if (inCategory && name.startsWith(term)) return 6;
@@ -49,8 +59,9 @@ export function catalogSearchRank(
 }
 
 export function rankCatalogProducts<T extends SearchableProduct>(products: readonly T[], term: string, category: string) {
-  return products.map(product => ({ product, rank: catalogSearchRank(product, term, category) }))
-    .filter(result => result.rank >= 0)
+  const matches = products.map(product => ({ product, rank: catalogSearchRank(product, term, category) }));
+  const minimumRank = isNumericCatalogTerm(term) && matches.some(match => match.rank >= 7) ? 7 : 0;
+  return matches.filter(result => result.rank >= minimumRank)
     .sort((left, right) => right.rank - left.rank
       || (term ? left.product.name.length - right.product.name.length : 0)
       || nameOrder.compare(left.product.name, right.product.name)

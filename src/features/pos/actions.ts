@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/permissions/workspace";
-import { alternateBarcode } from "./catalog-search";
+import { alternateBarcode, isNumericCatalogTerm } from "./catalog-search";
 import { parseMoney } from "@/lib/money/calculate";
 
 export type PosProduct = { id: string; name: string; sku: string; barcode: string | null; selling_price_minor: number; category_id: string | null; tax_classification: "goods" | "service" | "exempt"; variant_label: string | null; stock: Record<string, number> };
@@ -38,12 +38,17 @@ export async function lookupPosProducts(value: string, mode: "search" | "scan" =
     .eq("organization_id", organizationId).eq("active", true);
   const scanning = mode === "scan";
   const codePattern = scanning ? escaped : `%${escaped}%`;
+  const numericSearch = !scanning && isNumericCatalogTerm(parsed.data);
+  const barcodePattern = numericSearch ? escaped + "%" : codePattern;
   const alternate = alternateBarcode(parsed.data);
   const results = await Promise.all([
-    base().ilike("barcode", codePattern).order("id").limit(scanning ? 1 : 40),
+    base().ilike("barcode", barcodePattern).order("id").limit(scanning ? 1 : 40),
     base().ilike("sku", codePattern).order("id").limit(scanning ? 1 : 40),
     ...(alternate ? [base().eq("barcode", alternate).limit(1)] : []),
-    ...(!scanning ? [
+    ...(numericSearch ? [
+      base().filter("sku", "match", "(^|[^0-9])" + parsed.data + "([^0-9]|$)").order("id").limit(40),
+    ] : []),
+    ...(!scanning && !numericSearch ? [
       base().ilike("name", `${escaped}%`).order("name").limit(40),
       base().ilike("name", `%${escaped}%`).order("name").limit(100),
     ] : []),
