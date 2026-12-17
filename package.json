@@ -22,6 +22,8 @@
   "dependencies": {
     "@supabase/ssr": "latest",
     "@supabase/supabase-js": "latest",
+    "@zxing/browser": "0.1.5",
+    "@zxing/library": "0.21.3",
     "clsx": "^2.1.1",
     "lucide-react": "latest",
     "next": "^16.4.6",

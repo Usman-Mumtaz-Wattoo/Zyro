@@ -5,6 +5,7 @@ import { Camera, ShoppingCart, X } from "lucide-react";
 import { discardHeldCart, holdCart as holdCartAction, loadHeldCartProducts, lookupPosProducts, posCustomerAccount, previewCoupon, syncOfflineSale, type CouponPreview, type HeldCart, type PosCustomer, type PosProduct, type SalePayload } from "./actions";
 import { CustomerPicker } from "./customer-picker";
 import { BarcodeCamera } from "./barcode-camera";
+import { catalogSearchRank, catalogSearchTerm, exactCatalogProduct } from "./catalog-search";
 import { calculateInvoice, formatMoney, parseMoney } from "@/lib/money/calculate";
 import { buildTenders, couponDiscount, taxMethod } from "./pricing";
 
@@ -61,6 +62,7 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
   const [queued, setQueued] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const scanInFlight = useRef(false);
   const chargeRef = useRef<HTMLButtonElement>(null);
   const cartTrigger = useRef<HTMLButtonElement>(null);
   const cartPanel = useRef<HTMLElement>(null);
@@ -120,12 +122,13 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
     return [...unique.values()];
   }, [fetched, products]);
   useEffect(() => {
-    const term = query.trim();
+    const term = catalogSearchTerm(query);
     if (term.length < 2) return;
     let ignore = false;
     const timer = setTimeout(() => {
+      if (scanInFlight.current) return;
       void lookupPosProducts(term).then(found => {
-        if (!ignore) setFetched(current => [...new Map([...found, ...current].map(product => [product.id, product])).values()]);
+        if (!ignore) setFetched(current => [...new Map([...current, ...found].map(product => [product.id, product])).values()]);
       }).catch(() => { if (!ignore) setSearchStatus("Catalog search failed. Try again."); });
     }, 200);
     return () => { ignore = true; clearTimeout(timer); };
@@ -133,8 +136,12 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
   const stockOf = (p: Product) => p.stock[branchId] ?? 0;
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return catalog.filter(product => (!category || product.category_id === category) && (!q || product.name.toLowerCase().includes(q) || (product.variant_label ?? "").toLowerCase().includes(q) || product.sku.toLowerCase() === q || product.barcode?.toLowerCase() === q || product.category_id === q)).slice(0, 100);
+    const term = catalogSearchTerm(query);
+    return catalog.map(product => ({ product, rank: catalogSearchRank(product, term, category) }))
+      .filter(result => result.rank >= 0)
+      .sort((left, right) => right.rank - left.rank)
+      .slice(0, 100)
+      .map(result => result.product);
   }, [catalog, query, category]);
 
   // Per-line discounts: each must be a valid amount not above the line value.
@@ -236,23 +243,32 @@ export function Checkout({ products, branches, customers, tax, categories = [], 
     if (heldId === id) setHeldId("");
   }
 
-  const scanInFlight = useRef(false);
   async function findBarcode(value: string) {
-    const term = value.trim().toLowerCase();
+    const term = catalogSearchTerm(value);
     if (!term || scanInFlight.current) return;
-    const match = (product: Product) => product.sku.toLowerCase() === term || product.barcode?.toLowerCase() === term;
-    const existing = catalog.find(match);
-    if (existing) { add(existing); setQuery(""); return; }
     scanInFlight.current = true;
     setSearchStatus("");
     try {
-      const found = await lookupPosProducts(term);
-      setFetched(current => [...new Map([...found, ...current].map(product => [product.id, product])).values()]);
-      const exact = found.find(match);
-      if (exact) { add(exact); setQuery(""); }
-      else if (!found.length) setSearchStatus("No products match this search.");
-    } catch { setSearchStatus("Catalog search failed. Try again."); }
-    finally { scanInFlight.current = false; }
+      const existing = exactCatalogProduct(catalog, term);
+      if (existing) {
+        add(existing);
+        setQuery("");
+        return;
+      }
+      const found = await lookupPosProducts(term, "scan");
+      const exact = exactCatalogProduct(found, term);
+      if (exact) {
+        setFetched(current => [...new Map([...current, exact].map(product => [product.id, product])).values()]);
+        add(exact);
+        setQuery("");
+      } else {
+        setSearchStatus("No exact SKU or barcode found. Select a search result or check the code.");
+      }
+    } catch {
+      setSearchStatus("Catalog search failed. Try again.");
+    } finally {
+      scanInFlight.current = false;
+    }
   }
 
   function payload(): SalePayload | null {

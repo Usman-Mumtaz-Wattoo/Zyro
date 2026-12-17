@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/permissions/workspace";
+import { alternateBarcode } from "./catalog-search";
 import { parseMoney } from "@/lib/money/calculate";
 
 export type PosProduct = { id: string; name: string; sku: string; barcode: string | null; selling_price_minor: number; category_id: string | null; tax_classification: "goods" | "service" | "exempt"; variant_label: string | null; stock: Record<string, number> };
@@ -32,20 +33,24 @@ export async function lookupPosCustomers(value: string): Promise<PosCustomer[]> 
   return found.filter((customer, index) => found.findIndex(other => other.id === customer.id) === index).slice(0, 100);
 }
 
-export async function lookupPosProducts(value: string): Promise<PosProduct[]> {
+export async function lookupPosProducts(value: string, mode: "search" | "scan" = "search"): Promise<PosProduct[]> {
   const { client, organizationId } = await requireWorkspace("pos.sell");
   const parsed = z.string().trim().min(1).max(80).safeParse(value);
   if (!parsed.success) return [];
   const escaped = parsed.data.replace(/[\\%_]/g, "\\$&");
   const base = () => client.from("products").select("id,name,sku,barcode,selling_price_minor,category_id,tax_classification,variant_label")
     .eq("organization_id", organizationId).eq("active", true);
-  const [sku, barcode, name] = await Promise.all([
-    base().ilike("sku", escaped).limit(1),
-    base().ilike("barcode", escaped).limit(1),
-    base().ilike("name", `%${escaped}%`).order("name").limit(100),
+  const scanning = mode === "scan";
+  const codePattern = scanning ? escaped : `%${escaped}%`;
+  const alternate = alternateBarcode(parsed.data);
+  const results = await Promise.all([
+    base().ilike("barcode", codePattern).order("id").limit(scanning ? 1 : 40),
+    base().ilike("sku", codePattern).order("id").limit(scanning ? 1 : 40),
+    ...(alternate ? [base().eq("barcode", alternate).limit(1)] : []),
+    ...(!scanning ? [base().ilike("name", `%${escaped}%`).order("name").limit(100)] : []),
   ]);
-  if (sku.error || barcode.error || name.error) throw new Error("Unable to search the product catalog");
-  const found = [...(sku.data ?? []), ...(barcode.data ?? []), ...(name.data ?? [])];
+  if (results.some(result => result.error)) throw new Error("Unable to search the product catalog");
+  const found = results.flatMap(result => result.data ?? []);
   const unique = found.filter((product, index) => found.findIndex(other => other.id === product.id) === index);
   return withStock(client, organizationId, unique);
 }

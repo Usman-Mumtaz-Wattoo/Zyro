@@ -343,7 +343,7 @@ td a:hover { text-decoration: underline; }
 .app-shell .button.whatsapp-receipt { background: #147a46; border-color: #147a46; }
 .app-shell .button.whatsapp-receipt:hover:not(:disabled) { background: #105d36; }
 .pos-camera { max-width: min(450px, calc(100vw - 28px)); margin: auto; color: var(--text); }
-.pos-camera video { display: block; width: 100%; border-radius: 8px; margin-bottom: 12px; }
+.pos-camera video:not([hidden]) { display: block; width: 100%; border-radius: 8px; margin-bottom: 12px; }
 .pos-camera::backdrop { background: #020617b0; }
 .pos-layout .pos-mobile-cart, .pos-layout .pos-cart-close, .pos-cart-backdrop { display: none; }
 @media (width <= 800px) {
